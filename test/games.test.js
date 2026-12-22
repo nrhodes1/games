@@ -8,12 +8,12 @@ import { cleanStrokes } from '../docs/engine/util.js';
 
 loadWords(readFileSync(new URL('../docs/engine/words.txt', import.meta.url), 'utf8'));
 
+const STROKE = [{ c: '#ff0000', w: 10, p: [1, 1, 50, 50] }];
 function party(n) {
   const room = new Room('TEST');
-  for (let i = 0; i < n; i++) room.join({ readyState: 1, sent: [], send(s) { this.sent.push(JSON.parse(s)); }, close() {} }, { name: `P${i}`, avatar: { kind: i } });
+  for (let i = 0; i < n; i++) room.join({ readyState: 1, sent: [], send(s) { this.sent.push(JSON.parse(s)); }, close() {} }, { name: `P${i}`, avatar: { face: STROKE } });
   return room;
 }
-const STROKE = [{ c: '#ff0000', w: 10, p: [1, 1, 50, 50] }];
 
 for (const n of [3, 4, 5, 6, 7, 8, 10]) {
   test(`telephone with ${n}: alternates, nobody repeats in a book, ends on a guess`, () => {
@@ -178,4 +178,11 @@ test('franken fills in for people who draw nothing', () => {
   while (room.game.stage === 'play') room.game.skip();
   assert.ok(room.game.books.every((b) => b.pages.slice(0, 3).every((p) => p.strokes.length) && b.pages[3].text));
   room.destroy();
+});
+
+test('nobody gets in without drawing themselves', () => {
+  const room = party(1), ws = () => ({ readyState: 1, send() {}, close() {} });
+  assert.match(room.join(ws(), { name: 'Blank' }).error, /Draw/);
+  assert.match(room.join(ws(), { name: 'Blank', avatar: { face: [] } }).error, /Draw/);
+  assert.equal(room.players.length, 1);
 });

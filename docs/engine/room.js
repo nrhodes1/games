@@ -7,7 +7,6 @@ import { cleanStrokes, cleanText, randomId } from './util.js';
 const GAMES = { telephone: Telephone, franken: Franken, brawl: Brawl };
 const THEMES = ['toytown', 'disco', 'candy'];
 const COLORS = 10;
-const CRITTERS = 12;
 export const MAX_PLAYERS = 10;
 const key = () => randomId(12);
 
@@ -30,11 +29,7 @@ export class Room {
   isVip(p) { return this.vip() === p; }
   randomPrompt() { return PROMPTS[Math.floor(Math.random() * PROMPTS.length)]; }
 
-  cleanAvatar(a) {
-    const kind = Number.isInteger(a?.kind) && a.kind >= 0 && a.kind < CRITTERS ? a.kind : 0;
-    const face = cleanStrokes(a?.face, 4000);
-    return { kind, face: face.length ? face : null };
-  }
+  cleanAvatar(a) { return { face: cleanStrokes(a?.face, 6000) }; }
 
   join(ws, m) {
     const name = cleanText(m.name, 12);
@@ -45,9 +40,11 @@ export class Room {
       if (!name) return { error: 'needname' };
       if (this.players.some((q) => q.name.toLowerCase() === name.toLowerCase())) return { error: 'That name is taken' };
       if (this.players.length >= MAX_PLAYERS) return { error: 'Game is full (10 players max)' };
+      const avatar = this.cleanAvatar(m.avatar);
+      if (!avatar.face.length) return { error: 'Draw yourself first' };
       const taken = new Set(this.players.map((q) => q.color));
       const color = [...Array(COLORS).keys()].find((c) => !taken.has(c)) ?? 0;
-      p = { id: `p${this.nextId++}`, token: key(), name, color, avatar: this.cleanAvatar(m.avatar) };
+      p = { id: `p${this.nextId++}`, token: key(), name, color, avatar };
       p.send = (msg) => { if (p.ws?.readyState === 1) p.ws.send(JSON.stringify(msg)); };
       this.players.push(p);
       this.fx({ kind: 'joined', who: p.id });
@@ -88,7 +85,6 @@ export class Room {
     switch (m.t) {
       case 'poke': if (player) this.fx({ kind: 'poke', who: player.id }); return;
       case 'dice': player?.send({ t: 'dice', text: this.game?.idea?.() || this.randomPrompt() }); return;
-      case 'avatar': if (player && this.phase === 'lobby') { player.avatar = this.cleanAvatar(m.avatar); this.broadcast(); } return;
       case 'remove': if (!player) this.remove(m.id); return;
       case 'settings': if (boss) this.changeSettings(m); return;
       case 'pick': if (boss && this.phase === 'lobby') this.pickGame(m.game); return;

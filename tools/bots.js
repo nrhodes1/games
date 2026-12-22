@@ -51,7 +51,7 @@ for (let b = 0; b < Math.min(9, Number(count)); b++) {
     const ws = new WebSocket(base.replace(/^http/, 'ws'));
     let S = null, me, did = '';
     const send = (m) => ws.readyState === 1 && ws.send(JSON.stringify(m));
-    ws.on('open', () => send({ t: 'join', code: code.toUpperCase(), name: NAMES[b], avatar: { kind: (b * 5 + 1) % 12 } }));
+    ws.on('open', () => send({ t: 'join', code: code.toUpperCase(), name: NAMES[b], avatar: { face: doodle() } }));
     ws.on('close', () => { console.log(`${NAMES[b]} left`); });
     ws.on('error', (e) => console.log(e.message));
     ws.on('message', (raw) => {

@@ -43,7 +43,6 @@ To add fake players for testing: `npm run bots -- ABCD 6` (use the code on the T
 - Drawing prompts: `docs/engine/prompts.js`
 - Timers: `SPEEDS` in `docs/engine/telephone.js` and `docs/engine/franken.js`
 - Power squares and letter values: `docs/engine/letters.js`
-- Characters: `docs/shared.js`
 - Backgrounds: `docs/scenes.js`
 
 Tests: `npm test`

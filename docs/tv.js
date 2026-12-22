@@ -89,7 +89,7 @@ const SCREENS = {
   play: {
     build() {
       const g = S.game;
-      const t = { write: 'Write something', draw: 'Draw it', guess: 'What is it?', name: 'Name the monster', part: `Draw ${['a head', 'a body', 'some legs'][g.step]}` }[g.type];
+      const t = { write: 'Write something silly!', draw: 'Draw it!', guess: 'What is THAT?!', name: 'Name that monster!', part: `Draw ${['a head', 'a body', 'some legs'][g.step]}` }[g.type];
       screen.innerHTML = `<div class="center"><h1 class="big">${t}</h1><div class="clock"><span></span></div><div class="hintbar panel" style="position:static;transform:none">Round ${g.step + 1} of ${g.steps}</div></div><div class="crowd"></div>`;
       snd.sfx('go');
     },
@@ -133,7 +133,7 @@ const SCREENS = {
     },
     recap(el, g) {
       const first = g.pages[0], last = g.pages.at(-1);
-      el.innerHTML = `<div class="recap"><h1 class="big">Before and after</h1><div class="versus"><div class="panel"><small>Started as</small>${h(first.text)}</div><svg class="arrow" viewBox="0 0 110 80"><path d="M6 28h56V6l42 34-42 34V52H6z" fill="#ffd02e" stroke="#2b1650" stroke-width="6" stroke-linejoin="round"/></svg><div class="panel"><small>Ended as</small>${h(last.text)}</div></div><div class="strip">${g.pages.map((p, i) => `<div class="mini" style="animation-delay:${i * 0.12}s"><div class="paper ${p.type === 'draw' ? 'art' : ''}">${p.type === 'draw' ? `<canvas width="456" height="456" data-i="${i}"></canvas>` : h(p.text)}</div>${h(who(p.author).name)}</div>`).join('')}</div></div>`;
+      el.innerHTML = `<div class="recap"><h1 class="big">And that's how...</h1><div class="versus"><div class="panel"><small>Started as</small>${h(first.text)}</div><svg class="arrow" viewBox="0 0 110 80"><path d="M6 28h56V6l42 34-42 34V52H6z" fill="#ffd02e" stroke="#2b1650" stroke-width="6" stroke-linejoin="round"/></svg><div class="panel"><small>Ended as</small>${h(last.text)}</div></div><div class="strip">${g.pages.map((p, i) => `<div class="mini" style="animation-delay:${i * 0.12}s"><div class="paper ${p.type === 'draw' ? 'art' : ''}">${p.type === 'draw' ? `<canvas width="456" height="456" data-i="${i}"></canvas>` : h(p.text)}</div>${h(who(p.author).name)}</div>`).join('')}</div></div>`;
       el.querySelectorAll('canvas').forEach((c) => paint(c, g.pages[c.dataset.i].strokes));
       confetti(70); snd.sfx('fanfare');
     },
@@ -173,7 +173,7 @@ const SCREENS = {
     build() {
       if (!ownGallery()) return;
       const v = S.game.votes, top = Math.max(...v), win = v.map((x, i) => i).filter((i) => top && v[i] === top);
-      const title = !win.length ? 'No votes' : win.length > 1 ? "It's a tie!" : `${h(gallery.monsters[win[0]].name)} wins!`;
+      const title = !win.length ? 'What a family!' : win.length > 1 ? "It's a tie!" : `${h(gallery.monsters[win[0]].name)} wins!`;
       screen.innerHTML = `<div class="votetop"><h1 class="big">${title}</h1></div>${lineup(v, win)}<div class="hintbar panel portrait">${win.length === 1 ? `Made by ${gallery.monsters[win[0]].authors.slice(0, 3).map((id) => h(who(id).name)).join(', ')}` : 'All the monsters'}</div>`;
       fillLineup(); confetti(180); snd.sfx('fanfare');
     },
@@ -183,10 +183,10 @@ const SCREENS = {
     build() {
       const a = S.game.awards, top = a.totals[0];
       const cards = [];
-      if (a.drawing) cards.push(`<div class="award panel"><h3>Best drawing</h3><canvas width="660" height="660"></canvas><span>by <b>${h(who(a.drawing.author).name)}</b></span></div>`);
-      if (top?.likes) cards.push(`<div class="award panel" style="background:var(--b);animation-delay:.3s"><h3>Most reactions</h3>${face(top.id, 'dance')}<b style="font-size:54px">${h(who(top.id).name)}</b><span>${top.likes} reaction${top.likes === 1 ? '' : 's'}</span></div>`);
-      if (a.text) cards.push(`<div class="award panel" style="animation-delay:.6s"><h3>Best line</h3><q>${h(a.text.text)}</q><span>by <b>${h(who(a.text.author).name)}</b></span></div>`);
-      screen.innerHTML = `<div class="center"><h1 class="big">Results</h1><div class="awards">${cards.join('') || `<div class="award panel"><h3>Thanks for playing</h3>${face(S.game.order[0], 'dance')}</div>`}</div></div>`;
+      if (a.drawing) cards.push(`<div class="award panel"><h3>Best masterpiece</h3><canvas width="660" height="660"></canvas><span>by <b>${h(who(a.drawing.author).name)}</b></span></div>`);
+      if (top?.likes) cards.push(`<div class="award panel" style="background:var(--b);animation-delay:.3s"><h3>Star of the show</h3>${face(top.id, 'dance')}<b style="font-size:54px">${h(who(top.id).name)}</b><span>${top.likes} reaction${top.likes === 1 ? '' : 's'}</span></div>`);
+      if (a.text) cards.push(`<div class="award panel" style="animation-delay:.6s"><h3>Funniest words</h3><q>${h(a.text.text)}</q><span>by <b>${h(who(a.text.author).name)}</b></span></div>`);
+      screen.innerHTML = `<div class="center"><h1 class="big">What a masterpiece!</h1><div class="awards">${cards.join('') || `<div class="award panel"><h3>Thanks for playing</h3>${face(S.game.order[0], 'dance')}</div>`}</div></div>`;
       if (a.drawing) paint($('.award canvas'), a.drawing.strokes);
       confetti(160); snd.sfx('fanfare');
     },
@@ -230,7 +230,7 @@ const SCREENS = {
       const s = S.game.scores, by = (f) => [...s].sort((a, b) => f(b) - f(a))[0];
       const order = [s[1], s[0], s[2]].filter(Boolean);
       const thief = by((x) => x.steals), long = by((x) => x.longest.length), busy = by((x) => x.words);
-      screen.innerHTML = `<div class="center"><h1 class="big">${h(who(s[0].id).name)} wins!</h1><div class="row"><div class="podium">${order.map((x) => { const r = s.indexOf(x); return `<div class="place" style="animation-delay:${[1.2, 0.7, 0.2][r]}s">${r ? '' : CROWN.replace('class="crown"', 'width="110"')}${face(x.id, r ? '' : 'dance')}<div class="block" style="background:${col(x.id)};height:${[420, 310, 230][r]}px">${x.score}<small>${h(who(x.id).name)}</small></div></div>`; }).join('')}</div><div class="sidebits">${long.longest ? `<div class="panel">Longest word<b>${h(long.longest)}, ${h(who(long.id).name)}</b></div>` : ''}${thief.steals ? `<div class="panel">Most stolen<b>${h(who(thief.id).name)}, ${thief.steals} tiles</b></div>` : ''}${busy.words ? `<div class="panel">Most words<b>${h(who(busy.id).name)}, ${busy.words}</b></div>` : ''}${s.length > 3 ? `<div class="panel">${s.slice(3).map((x, i) => `${i + 4}. ${h(who(x.id).name)} ${x.score}`).join('<br>')}</div>` : ''}</div></div></div>`;
+      screen.innerHTML = `<div class="center"><h1 class="big">${h(who(s[0].id).name)} wins!</h1><div class="row"><div class="podium">${order.map((x) => { const r = s.indexOf(x); return `<div class="place" style="animation-delay:${[1.2, 0.7, 0.2][r]}s">${r ? '' : CROWN.replace('class="crown"', 'width="110"')}${face(x.id, r ? '' : 'dance')}<div class="block" style="background:${col(x.id)};height:${[420, 310, 230][r]}px">${x.score}<small>${h(who(x.id).name)}</small></div></div>`; }).join('')}</div><div class="sidebits">${long.longest ? `<div class="panel">Longest word<b>${h(long.longest)}, ${h(who(long.id).name)}</b></div>` : ''}${thief.steals ? `<div class="panel">Biggest thief<b>${h(who(thief.id).name)}, ${thief.steals} tiles</b></div>` : ''}${busy.words ? `<div class="panel">Busiest brain<b>${h(who(busy.id).name)}, ${busy.words} words</b></div>` : ''}${s.length > 3 ? `<div class="panel">${s.slice(3).map((x, i) => `${i + 4}. ${h(who(x.id).name)} ${x.score}`).join('<br>')}</div>` : ''}</div></div></div>`;
       confetti(200); snd.sfx('fanfare');
     },
     update() {},

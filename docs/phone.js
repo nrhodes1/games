@@ -1,4 +1,4 @@
-import { connect, critter, h, $, COLORS, CRITTERS, GAMES, ICON, tile, store, drawPad, paint, paintMonster, PART_H } from './shared.js';
+import { connect, critter, slim, h, $, COLORS, GAMES, ICON, tile, store, drawPad, paint, paintMonster, PART_H } from './shared.js';
 import { POWERS } from './engine/letters.js';
 import { phoneSocket, hasServer } from './transport.js';
 
@@ -6,7 +6,7 @@ const app = $('#app');
 const urlCode = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
 const saved = store.get('seat') || {};
 let seat = !urlCode || saved.code === urlCode ? saved : {};
-let S = null, me = null, key = '', endAt = 0, joining = null, error = '', avatar = store.get('avatar') || { kind: Math.floor(Math.random() * 12), face: null };
+let S = null, me = null, key = '', endAt = 0, joining = null, error = '', avatar = store.get('avatar') || { face: [] };
 let gallery = null, voted = null;
 let ui = {}; // state of the screen that's showing
 
@@ -22,7 +22,7 @@ const net = connect({
     if (m.t === 'error' || m.t === 'kicked') {
       const quiet = !joining && m.error;
       joining = null; seat = {}; store.set('seat', seat); S = null; key = '';
-      error = quiet ? '' : m.error === 'offline' ? "Can't connect. Try again." : m.error === 'noroom' ? "Can't find that game. Check the code on the TV." : m.error === 'needname' ? 'Enter your name' : m.error || 'You were removed from the game';
+      error = quiet ? '' : m.error === 'offline' ? "Can't connect. Try again." : m.error === 'noroom' ? "Can't find that game. Check the code on the TV." : m.error === 'needname' ? 'Pop your name in first' : m.error || 'You were removed from the game';
       showJoin();
     }
     if (m.t === 'state') { S = m; render(); }
@@ -31,7 +31,7 @@ const net = connect({
     if (m.t === 'check') ui.onCheck?.(m);
     if (m.t === 'played') ui.onPlayed?.(m);
     if (m.t === 'fx' && m.kind === 'robbed') { toast(`${who(m.by).name} stole ${m.count} tile${m.count > 1 ? 's' : ''}!`); buzz([40, 40, 40]); }
-    if (m.t === 'fx' && m.kind === 'picked') { toast(`${who(m.by).name} stole ${m.points} points from you`); buzz([40, 40, 40]); }
+    if (m.t === 'fx' && m.kind === 'picked') { toast(`${who(m.by).name} picked your pocket! -${m.points}`); buzz([40, 40, 40]); }
     if (m.t === 'fx' && m.kind === 'plow') toast('Snowplow! You keep your points');
   },
 });
@@ -45,30 +45,24 @@ const PAINTS = ['#2b1650', '#ff3b4e', '#ff9d2e', '#ffd02e', '#35b85a', '#2f8fff'
 /* ---------- joining ---------- */
 function showJoin() {
   const name = $('#name')?.value ?? store.get('name') ?? '', code = $('#code')?.value ?? urlCode;
-  app.className = ''; ui = {};
-  app.innerHTML = `<h1>Merry Mayhem</h1>${error ? `<div class="err">${h(error)}</div>` : ''}
+  app.className = 'joining'; ui = {};
+  app.innerHTML = `${error ? `<div class="err">${h(error)}</div>` : ''}<div class="row">
 <input id="name" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off" value="${h(name)}">
-${urlCode ? `<input id="code" type="hidden" value="${h(code)}">` : `<input id="code" maxlength="4" placeholder="Code on the TV" aria-label="Party code" autocomplete="off" autocapitalize="characters" value="${h(code)}">`}
-<h2>Pick a character</h2><div class="picker">${CRITTERS.map((n, i) => `<button data-k="${i}" aria-label="${n}" aria-pressed="${avatar.kind === i}">${critter({ kind: i }, i % 10)}</button>`).join('')}</div>
-<button class="btn" id="doodle" style="width:100%">${avatar.face ? 'Redraw my face' : 'Draw my own face'}</button>${avatar.face ? '<button class="btn" id="noface" style="width:100%">Use the normal face</button>' : ''}<button class="btn go" id="join">Join</button>${urlCode ? '' : `<a class="tvlink" href="${hasServer ? 'tv' : 'tv.html'}">On the TV? Open the TV screen</a>`}`;
-  const keep = () => { store.set('avatar', avatar); showJoin(); };
-  app.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { avatar.kind = Number(b.dataset.k); store.set('avatar', avatar); app.querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', x === b)); }; });
-  $('#doodle').onclick = () => { const n = $('#name').value, c = $('#code').value; store.set('name', n); faceEditor(() => { store.set('avatar', avatar); showJoin(); if (!urlCode) $('#code').value = c; }); };
-  if ($('#noface')) $('#noface').onclick = () => { avatar.face = null; keep(); };
+<input id="code" ${urlCode ? 'type="hidden"' : ''} maxlength="4" placeholder="TV code" aria-label="Code on the TV" autocomplete="off" autocapitalize="characters" value="${h(code)}"></div>
+<h1>Draw yourself!</h1><canvas class="sketch pad" width="800" height="800"></canvas>${paintKit()}
+<button class="btn go" id="join">Join the party!</button>${urlCode ? '' : `<a class="tvlink" href="${hasServer ? 'tv' : 'tv.html'}">On the TV? Open the TV screen</a>`}`;
+  const pad = drawPad($('canvas'), { strokes: avatar.face || [], onChange: (s) => { avatar = { face: s }; store.set('avatar', avatar); } });
+  wireKit(pad, 34);
   $('#join').onclick = () => {
     const n = $('#name').value.trim();
-    if (!n) { error = 'Enter your name'; showJoin(); $('#name').focus(); return; }
+    if (!n) { toast('Pop your name in first'); $('#name').focus(); return; }
+    if (!pad.strokes.length) { toast('Draw yourself first!'); return; }
     store.set('name', n); error = '';
+    avatar = { face: slim(pad.strokes) };
     joining = { t: 'join', code: $('#code').value.trim().toUpperCase(), name: n, avatar };
     $('#join').disabled = true; $('#join').textContent = 'Joining...';
     net.join(joining);
   };
-}
-function faceEditor(done) {
-  app.innerHTML = `<h1>Draw your face</h1><canvas class="sketch pad" width="800" height="800"></canvas>${paintKit()}<button class="btn go" id="ok">Done</button>`;
-  const pad = drawPad($('canvas'), { strokes: avatar.face || [] });
-  pad.width = 34; wireKit(pad, 34);
-  $('#ok').onclick = () => { avatar.face = pad.strokes.length ? pad.strokes : null; done(); };
 }
 const SIZES = [14, 34, 90];
 const paintKit = () => `<div class="paints">${PAINTS.map((c) => `<button style="background:${c}" data-c="${c}" aria-label="Colour ${c}"></button>`).join('')}</div><div class="kit">${SIZES.map((w, i) => `<button class="btn" data-w="${w}" aria-label="Brush ${i + 1}"><i style="width:${8 + i * 9}px;height:${8 + i * 9}px"></i></button>`).join('')}<button class="btn" data-undo>Undo</button><button class="btn" data-clear>Clear</button></div>`;
@@ -112,12 +106,12 @@ ${isVip() ? `<h2>Pick a game</h2>${Object.entries(GAMES).map(([k, g]) => `<butto
   },
   watch() { waiting('Watch the TV', "You'll be in the next game"); },
   sent() {
-    app.innerHTML = `${bar}<div class="grow"><button class="me" aria-label="Jump">${myFace('dance')}</button><div class="box"><h2>Sent</h2><p>Waiting for everyone else</p></div></div><button class="btn" id="edit">Edit</button>`;
+    app.innerHTML = `${bar}<div class="grow"><button class="me" aria-label="Jump">${myFace('dance')}</button><div class="box"><h2>Sent</h2><p>Waiting for the slowpokes</p></div></div><button class="btn" id="edit">Wait, let me fix it</button>`;
     poke(); $('#edit').onclick = () => net.send({ t: 'unsubmit', step: S.game.step });
   },
   write() {
     const g = S.game, guess = g.type === 'guess';
-    app.innerHTML = `${bar}${guess ? '<h1>What is this?</h1><canvas class="sketch" width="800" height="800"></canvas>' : '<h1>Write something to draw</h1>'}<textarea rows="${guess ? 2 : 3}" maxlength="90" enterkeyhint="done" aria-label="${guess ? 'Your guess' : 'Your prompt'}" placeholder="${guess ? 'Your guess' : 'Santa on a skateboard'}"></textarea>${guess ? '' : '<button class="btn" id="dice" style="width:100%">Give me an idea</button>'}<button class="btn go" id="send">Send</button>`;
+    app.innerHTML = `${bar}${guess ? '<h1>What is this?!</h1><canvas class="sketch" width="800" height="800"></canvas>' : '<h1>Write something silly to draw</h1>'}<textarea rows="${guess ? 2 : 3}" maxlength="90" enterkeyhint="done" aria-label="${guess ? 'Your guess' : 'Your prompt'}" placeholder="${guess ? 'Your guess' : 'Santa on a skateboard'}"></textarea>${guess ? '' : '<button class="btn" id="dice" style="width:100%">Give me an idea</button>'}<button class="btn go" id="send">Send</button>`;
     app.classList.toggle('guess', guess);
     if (guess) paint($('canvas'), g.prev?.strokes);
     ui.text = $('textarea'); ui.text.value = g.draft || '';
@@ -149,23 +143,23 @@ ${isVip() ? `<h2>Pick a game</h2>${Object.entries(GAMES).map(([k, g]) => `<butto
   },
   name() {
     const g = S.game, step = g.step;
-    app.innerHTML = `${bar}<h1>Name this monster</h1><canvas class="monster" width="600" height="1260"></canvas><input maxlength="28" enterkeyhint="done" autocomplete="off" aria-label="Monster's name" placeholder="Name"><div class="row"><button class="btn" id="dice">Idea</button><button class="btn go" id="send" style="flex:2">Done</button></div>`;
+    app.innerHTML = `${bar}<h1>You found a monster!</h1><canvas class="monster" width="600" height="1260"></canvas><input maxlength="28" enterkeyhint="done" autocomplete="off" aria-label="Monster's name" placeholder="Give it a name"><button class="btn go" id="send">Name it!</button>`;
     paintMonster($('canvas'), g.parts);
     ui.text = $('input'); ui.text.value = g.draft || '';
     const b = $('#send'), sync = () => { b.disabled = !ui.text.value.trim(); };
     let t; ui.text.oninput = () => { sync(); clearTimeout(t); t = setTimeout(() => net.send({ t: 'draft', step, value: ui.text?.value ?? '' }), 500); };
     ui.text.onkeydown = (e) => { if (e.key === 'Enter' && !b.disabled) b.click(); };
     ui.submit = () => { clearTimeout(t); net.send({ t: 'submit', step, value: ui.text.value }); };
-    b.onclick = ui.submit; sync(); $('#dice').onclick = () => net.send({ t: 'dice' });
+    b.onclick = ui.submit; sync();
   },
   freveal() {
     const g = S.game, named = g.driver === me, part = g.authors.slice(0, 3).indexOf(me);
-    const label = ['Show the head', 'Show the body', 'Show the legs', 'Show the name', 'Next monster'][g.page + 1];
-    revealPad(named ? 'You named this one' : `Monster ${g.book + 1} of ${g.books}`, named ? 'Tap to show it on the TV' : part >= 0 ? `You drew the ${['head', 'body', 'legs'][part]}` : 'Look at the TV', named || isVip() ? label : null);
+    const label = ['Show the head', 'Show the body', 'Show the legs', "It's alive!", 'Next monster'][g.page + 1];
+    revealPad(named ? 'You named this one' : 'Who made THIS?', named ? 'Tap to bring it to life' : part >= 0 ? `You drew the ${['head', 'body', 'legs'][part]}. Act natural.` : 'Look at the TV', named || isVip() ? label : null);
   },
   fvote() {
     const g = S.game;
-    if (gallery?.id !== g.id) { waiting('Loading...', ''); net.send({ t: 'gallery' }); return; }
+    if (gallery?.id !== g.id) { waiting('Hang on', 'Rounding up the monsters'); net.send({ t: 'gallery' }); return; }
     voted = g.vote;
     app.innerHTML = `${bar}<h1>Vote for the best one</h1><div class="ballot">${gallery.monsters.map((m, i) => `<button data-b="${i}"><canvas width="300" height="630"></canvas><span>${h(m.name)}</span></button>`).join('')}</div>`;
     const mark = () => app.querySelectorAll('[data-b]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.b) === voted));
@@ -174,13 +168,13 @@ ${isVip() ? `<h2>Pick a game</h2>${Object.entries(GAMES).map(([k, g]) => `<butto
   },
   reveal() {
     const g = S.game, mine = g.owner === me, drives = mine || isVip();
-    const label = g.page < 0 ? 'Start' : g.page >= g.total ? 'Next person' : g.page === g.total - 1 ? 'Before and after' : 'Next';
-    revealPad(mine ? 'This one started with you' : `${h(who(g.owner).name)}'s story`, g.author === me ? 'You did this one' : drives ? 'Tap for the next one' : 'Look at the TV', drives ? label : null);
+    const label = g.page < 0 ? 'Start' : g.page >= g.total ? 'Next person' : g.page === g.total - 1 ? 'The big finish' : 'Next';
+    revealPad(mine ? 'This is YOUR story!' : `${h(who(g.owner).name)}'s story`, g.author === me ? 'You made this one. Own it.' : drives ? 'Tap for the next one' : 'Look at the TV', drives ? label : null);
   },
   done() {
     const g = S.game; let extra = 'Results are on the TV';
-    if (g.name === 'brawl') { const i = g.scores.findIndex((s) => s.id === me); if (i >= 0) extra = i ? `You came #${i + 1} with ${g.scores[i].score} point${g.scores[i].score === 1 ? '' : 's'}.` : `You won with ${g.scores[0].score} points`; }
-    app.innerHTML = `<div class="grow"><button class="me" aria-label="Jump">${myFace('dance')}</button><div class="box"><h2>Game over</h2><p>${extra}</p></div></div>${isVip() ? '<button class="btn go" id="again">Play again</button><button class="btn" id="lob" style="width:100%">Pick another game</button>' : `<p>${h(who(S.vip).name)} is picking what's next</p>`}`;
+    if (g.name === 'brawl') { const i = g.scores.findIndex((s) => s.id === me); if (i >= 0) extra = i ? `You came #${i + 1} with ${g.scores[i].score} point${g.scores[i].score === 1 ? '' : 's'}.` : `You WON with ${g.scores[0].score} points`; }
+    app.innerHTML = `<div class="grow"><button class="me" aria-label="Jump">${myFace('dance')}</button><div class="box"><h2>That's a wrap!</h2><p>${extra}</p></div></div>${isVip() ? '<button class="btn go" id="again">Play again</button><button class="btn" id="lob" style="width:100%">Pick another game</button>' : `<p>${h(who(S.vip).name)} is picking what's next</p>`}`;
     poke();
     if (isVip()) { $('#again').onclick = () => net.send({ t: 'again' }); $('#lob').onclick = () => net.send({ t: 'lobby' }); }
   },
@@ -194,7 +188,7 @@ function buildBrawl() {
   app.style.setProperty('--mine', mine);
   app.innerHTML = `<div class="top"><span class="mine" id="score"></span><span id="time"></span><div class="zooms"><button class="btn" id="zout" aria-label="Zoom out">&minus;</button><button class="btn" id="zin" aria-label="Zoom in">+</button></div></div>
 <div class="view"><div class="grid" style="--n:${n}">${'<div class="sq"></div>'.repeat(n * n)}</div></div><div class="verdict" role="status"></div><div class="rack"></div>
-<div class="acts"><button class="btn" id="mix">Shuffle</button><button class="btn" id="swap">Swap all</button><button class="btn" id="undo">Undo</button><button class="btn go" id="play" disabled>Play!</button></div><div class="ice" hidden>${ICON.freeze}<h1>You're frozen</h1></div>`;
+<div class="acts"><button class="btn" id="mix">Shuffle</button><button class="btn" id="swap">Swap all</button><button class="btn" id="undo">Undo</button><button class="btn go" id="play" disabled>Play!</button></div><div class="ice" hidden>${ICON.freeze}<h1>You're frozen!</h1><p>Glare at whoever did it</p></div>`;
   const view = $('.view'), grid = $('.grid'), sq = [...grid.children], verdict = $('.verdict');
   let pend = [], cur = null, down = false, order = [], cell = 0, seq = 0, last = null, sending = false;
   const at = (i) => S.game.letters[i] !== '.';
