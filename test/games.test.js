@@ -1,0 +1,118 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Telephone, stepType } from '../server/telephone.js';
+import { Brawl } from '../server/brawl.js';
+import { Room } from '../server/room.js';
+import { cleanStrokes } from '../server/util.js';
+
+function party(n) {
+  const room = new Room('TEST');
+  for (let i = 0; i < n; i++) room.join({ readyState: 1, sent: [], send(s) { this.sent.push(JSON.parse(s)); }, close() {} }, { name: `P${i}`, avatar: { kind: i } });
+  return room;
+}
+const STROKE = [{ c: '#ff0000', w: 10, p: [1, 1, 50, 50] }];
+
+for (const n of [3, 4, 5, 6, 7, 8, 10]) {
+  test(`telephone with ${n}: alternates, nobody repeats in a book, ends on a guess`, () => {
+    const room = party(n);
+    room.pickGame('telephone'); room.start();
+    const g = room.game;
+    while (g.stage === 'play') {
+      const step = g.step;
+      for (const p of room.players) {
+        const v = g.view(p);
+        if (step) assert.equal(v.prev.type, stepType(step) === 'draw' ? 'text' : 'draw');
+        g.message(p, { t: 'submit', step, value: g.type === 'draw' ? STROKE : `${p.id}-${step}` });
+      }
+    }
+    assert.equal(g.stage, 'reveal');
+    for (const b of g.books) {
+      assert.equal(b.pages[0].author, b.owner);
+      assert.equal(new Set(b.pages.map((p) => p.author)).size, b.pages.length);
+      assert.equal(b.pages.at(-1).type, 'text');
+    }
+    let guard = 0;
+    while (g.stage === 'reveal' && guard++ < 200) g.message(null, { t: 'next', at: `${g.bookIdx}:${g.pageIdx}` });
+    assert.equal(g.stage, 'done');
+    room.destroy();
+  });
+}
+
+test('telephone survives people who never submit, and ignores late submits', () => {
+  const room = party(7); room.pickGame('telephone'); room.start();
+  const g = room.game;
+  g.skip();
+  g.message(room.players[0], { t: 'submit', step: 0, value: 'late' });
+  assert.equal(g.done.size, 0);
+  while (g.stage === 'play') g.skip();
+  assert.ok(g.books.every((b) => b.pages.length === 7 && b.pages[0].text));
+  room.destroy();
+});
+
+test('double taps only advance the story once', () => {
+  const room = party(3); room.pickGame('telephone'); room.start();
+  const g = room.game; while (g.stage === 'play') g.skip();
+  g.message(null, { t: 'next', at: '0:-1' }); g.message(null, { t: 'next', at: '0:-1' });
+  assert.equal(g.pageIdx, 0); room.destroy();
+});
+
+function brawl() {
+  const room = party(2); room.pickGame('brawl'); room.start();
+  const g = room.game; g.startsAt = 0;
+  g.board.fill(null); g.power.clear();
+  g.putNeutral('CAT', 5, 5);
+  const rack = (p, s) => { const st = g.stats.get(p.id); st.rack = [...s].map((l, i) => ({ id: i + 1, l })); };
+  return { room, g, rack, a: room.players[0], b: room.players[1] };
+}
+
+test('brawl: extending a word steals it', () => {
+  const { room, g, rack, a, b } = brawl();
+  rack(a, 'SXXXXXX'); g.message(a, { t: 'play', cells: [{ id: 1, x: 8, y: 5 }] });
+  assert.equal(g.scores()[0].id, a.id); assert.equal(g.scores()[0].score, 4);
+  rack(b, 'SOXXXXX'); // SO down through the S? -> "CATS" untouched, use SO
+  g.message(b, { t: 'play', cells: [{ id: 2, x: 8, y: 6 }] });
+  assert.equal(g.at(8, 5).o, b.id); assert.equal(g.at(7, 5).o, a.id);
+  assert.equal(g.stats.get(b.id).steals, 1); room.destroy();
+});
+
+test('brawl: rejects bad plays', () => {
+  const { room, g, rack, a } = brawl();
+  rack(a, 'SXTOAEI');
+  const no = (cells, re) => assert.match(g.evaluate(a.id, cells).reason, re);
+  no([], /Place/); no([{ id: 1, x: 5, y: 5 }], /beat you/); no([{ id: 2, x: 8, y: 5 }], /CATX/);
+  no([{ id: 3, x: 0, y: 0 }, { id: 4, x: 1, y: 0 }], /Join/); no([{ id: 1, x: 8, y: 5 }, { id: 4, x: 10, y: 5 }], /gaps/);
+  no([{ id: 1, x: 8, y: 5 }, { id: 4, x: 9, y: 6 }], /line/); no([{ id: 99, x: 8, y: 5 }], /gone/); no([{ id: 1, x: 8.5, y: 5 }], /Off/); no([null], /gone/);
+  no([{ id: 1, x: 8, y: 5 }, { id: 1, x: 9, y: 5 }], /gone/);
+  room.destroy();
+});
+
+test('brawl: bomb grabs neighbours, freeze hits a rival, plow keeps points', () => {
+  const { room, g, rack, a, b } = brawl();
+  g.board[7 * g.size + 9] = { l: 'Z', o: b.id };
+  g.power.set(5 * g.size + 8, 'bomb');
+  rack(a, 'SEEEAAT'); g.message(a, { t: 'play', cells: [{ id: 1, x: 8, y: 5 }] });
+  assert.equal(g.at(9, 7).o, a.id);
+  g.board.forEach((c, i) => { if (!c && i % 2) g.board[i] = { l: 'E', o: b.id }; });
+  const before = Object.fromEntries(g.scores().map((s) => [s.id, s.score]));
+  g.maybePlow();
+  assert.deepEqual(Object.fromEntries(g.scores().map((s) => [s.id, s.score])), before);
+  assert.ok(g.board.filter(Boolean).length < g.board.length * 0.45);
+  room.destroy();
+});
+
+test('racks stay playable', () => {
+  const { room, g, a } = brawl(); const s = g.stats.get(a.id);
+  for (let i = 0; i < 500; i++) { s.rack = []; g.refill(s); const v = s.rack.filter((t) => 'AEIOU'.includes(t.l)).length; assert.ok(v >= 2 && v <= 4, String(v)); }
+  room.destroy();
+});
+
+test('reconnecting keeps your seat; same name reclaims an empty one', () => {
+  const room = party(3), p = room.players[1];
+  room.leave(p.ws); assert.equal(p.ws, null);
+  const ws = { readyState: 1, send() {}, close() {} };
+  room.join(ws, { name: 'p1' }); assert.equal(room.players.length, 3); assert.equal(room.players[1].ws, ws);
+});
+
+test('hostile strokes are cleaned', () => {
+  assert.deepEqual(cleanStrokes([{ c: '"><script>', w: 1, p: [1, 2] }, null, { c: '#ffffff', w: 1e9, p: ['x', 9999, 3] }]), [{ c: '#ffffff', w: 200, p: [0, 1050] }]);
+});
