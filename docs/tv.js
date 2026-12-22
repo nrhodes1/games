@@ -6,7 +6,7 @@ import { tvSocket } from './transport.js';
 import { toString as qrSvg } from './vendor/qrcode.js';
 
 const screen = $('#screen'), floatEl = $('#float');
-let askTheme = new URLSearchParams(location.search).get('theme'); // tv.html?theme=yawn starts in that theme
+let askTheme = new URLSearchParams(location.search).get('theme'); // tv.html?theme=yawn starts in that theme. Cleared before sending, as the reply can arrive inside send()
 let S = null, join = null, key = '', endAt = 0, startAt = 0, gallery = null, trouble = '', muted = false, lastTick = 0, spoken = '';
 const mem = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 
@@ -19,7 +19,7 @@ const net = connect({
       join = m; makeQr();
     }
     if (m.t === 'trouble') { trouble = m.text; if (S) render(); }
-    if (m.t === 'state') { S = m; render(); if (askTheme) { net.send({ t: 'settings', theme: askTheme }); askTheme = null; } }
+    if (m.t === 'state') { S = m; render(); if (askTheme) { const theme = askTheme; askTheme = null; net.send({ t: 'settings', theme }); } }
     if (m.t === 'gallery') { gallery = m; key = ''; render(); }
     if (m.t === 'fx') effect(m);
   },
