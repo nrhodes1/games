@@ -3,6 +3,7 @@
 Party games for the family: the TV shows the action, phones are the controllers.
 
 - **Doodle Telephone** (3 to 10 players): write, draw, guess, draw, guess, then watch it all fall apart.
+- **Franken Family** (3 to 10 players): one person draws a head, the next a body, the next the legs, each seeing only a sliver of the part above. Then name it, bring it to life and vote.
 - **Word Brawl** (1 to 10 players): everyone plays words on one shared board at the same time. Every tile in your word turns your colour, even stolen ones.
 
 ## Party time
@@ -39,7 +40,7 @@ npm run bots -- ABCD 6
 ## Making it yours
 
 - Prompt ideas: `server/prompts.js` (one per line; add family in-jokes)
-- Timers: `SPEEDS` in `server/telephone.js`
+- Timers: `SPEEDS` in `server/telephone.js` and `server/franken.js`
 - Characters: `public/shared.js`. Backdrops: `public/scenes.js`
 
 `npm test` runs the rules tests.

@@ -2,6 +2,7 @@
 //   npm run bots -- CODE [how many] [http://localhost:3000]
 import WebSocket from 'ws';
 import { DICT } from '../server/brawl.js';
+import { stockPart } from '../server/franken.js';
 const [code, count = '6', base = 'http://localhost:3000'] = process.argv.slice(2);
 if (!code) { console.log('Usage: npm run bots -- CODE [how many] [url]'); process.exit(1); }
 const NAMES = ['Nana', 'Grandpa', 'Auntie Jo', 'Uncle Bob', 'Mum', 'Cousin Max', 'Dad', 'Baby Sue', 'Gran'];
@@ -57,10 +58,11 @@ for (let b = 0; b < Math.min(9, Number(count)); b++) {
       if (m.t === 'you') me = m.id;
       if (m.t !== 'state') return;
       S = m; const g = m.game;
-      if (g?.name === 'telephone' && g.stage === 'play' && !g.submitted && did !== g.step) {
+      if ((g?.name === 'telephone' || g?.name === 'franken') && g.stage === 'play' && !g.submitted && did !== g.step) {
         did = g.step;
-        setTimeout(() => send({ t: 'submit', step: g.step, value: g.type === 'draw' ? doodle() : pick(LINES) }), 1500 + Math.random() * 5000);
+        setTimeout(() => send({ t: 'submit', step: g.step, value: g.type === 'draw' ? doodle() : g.type === 'part' ? stockPart(g.step) : g.type === 'name' ? pick(['Nobby Two-Socks', 'Gerald', 'Baroness Splat', 'Uncle Bob on a good day', 'Tiny Kevin']) : pick(LINES) }), 1500 + Math.random() * 5000);
       }
+      if (g?.stage === 'vote' && did !== 'v') { did = 'v'; setTimeout(() => send({ t: 'vote', book: Math.floor(Math.random() * g.order.length) }), 2500 + Math.random() * 3000); }
       if (!g) did = '';
     });
     setInterval(() => { if (S?.game?.stage === 'reveal' && Math.random() < 0.25) send({ t: 'react', emoji: pick(['😂', '❤️', '🤯', '👏', '💩']) }); if (S?.phase === 'lobby' && Math.random() < 0.1) send({ t: 'poke' }); }, 1000);

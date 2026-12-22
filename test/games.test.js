@@ -116,3 +116,38 @@ test('reconnecting keeps your seat; same name reclaims an empty one', () => {
 test('hostile strokes are cleaned', () => {
   assert.deepEqual(cleanStrokes([{ c: '"><script>', w: 1, p: [1, 2] }, null, { c: '#ffffff', w: 1e9, p: ['x', 9999, 3] }]), [{ c: '#ffffff', w: 200, p: [0, 1050] }]);
 });
+
+for (const n of [3, 4, 7, 10]) {
+  test(`franken with ${n}: three artists per monster, slivers only, vote decides`, () => {
+    const room = party(n); room.pickGame('franken'); room.start();
+    const g = room.game;
+    const high = { c: '#ff0000', w: 10, p: [10, 10, 20, 20] }, low = { c: '#00ff00', w: 10, p: [500, 300, 500, 690] };
+    while (g.stage === 'play') {
+      const step = g.step;
+      for (const p of room.players) {
+        const v = g.view(p);
+        if (step === 1 || step === 2) assert.deepEqual(v.above, [low]);
+        if (step === 3) assert.equal(v.parts.length, 3);
+        g.message(p, { t: 'submit', step, value: step < 3 ? [high, low] : `M${p.id}` });
+      }
+    }
+    for (const b of g.books) assert.equal(new Set(b.pages.map((p) => p.author)).size, Math.min(4, n));
+    assert.equal(g.view(null).title, undefined); // name stays secret until the end
+    let guard = 0;
+    while (g.stage === 'reveal' && guard++ < 100) g.message(null, { t: 'next', at: `${g.bookIdx}:${g.pageIdx}` });
+    assert.equal(guard, n * 5);
+    g.message(room.players[0], { t: 'vote', book: 99 }); assert.equal(g.votes.size, 0);
+    g.message(room.players[0], { t: 'vote', book: 0 }); g.message(room.players[0], { t: 'vote', book: 1 });
+    assert.equal(g.votes.size, 1);
+    for (const p of room.players) g.message(p, { t: 'vote', book: 1 });
+    assert.equal(g.stage, 'done'); assert.equal(g.view(null).votes[1], n);
+    room.destroy();
+  });
+}
+
+test('franken fills in for people who draw nothing', () => {
+  const room = party(3); room.pickGame('franken'); room.start();
+  while (room.game.stage === 'play') room.game.skip();
+  assert.ok(room.game.books.every((b) => b.pages.slice(0, 3).every((p) => p.strokes.length) && b.pages[3].text));
+  room.destroy();
+});

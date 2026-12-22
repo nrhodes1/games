@@ -1,10 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { Telephone } from './telephone.js';
 import { Brawl } from './brawl.js';
+import { Franken } from './franken.js';
 import { PROMPTS } from './prompts.js';
 import { cleanStrokes, cleanText } from './util.js';
 
-const GAMES = { telephone: Telephone, brawl: Brawl };
+const GAMES = { telephone: Telephone, franken: Franken, brawl: Brawl };
 const THEMES = ['toytown', 'disco', 'candy'];
 const COLORS = 10;
 const CRITTERS = 12;
@@ -87,7 +88,7 @@ export class Room {
     const boss = !player || this.isVip(player);
     switch (m.t) {
       case 'poke': if (player) this.fx({ kind: 'poke', who: player.id }); return;
-      case 'dice': player?.send({ t: 'dice', text: this.randomPrompt() }); return;
+      case 'dice': player?.send({ t: 'dice', text: this.game?.idea?.() || this.randomPrompt() }); return;
       case 'avatar': if (player && this.phase === 'lobby') { player.avatar = this.cleanAvatar(m.avatar); this.broadcast(); } return;
       case 'remove': if (!player) this.remove(m.id); return;
       case 'settings': if (boss) this.changeSettings(m); return;

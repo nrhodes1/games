@@ -1,9 +1,9 @@
-import { connect, critter, h, $, COLORS, ICON, GAMES, paint, replay } from './shared.js';
+import { connect, critter, h, $, COLORS, ICON, GAMES, paint, replay, paintMonster, replayMonster } from './shared.js';
 import { setScene, THEMES } from './scenes.js';
 import * as snd from './sound.js';
 
 const screen = $('#screen'), floatEl = $('#float');
-let S = null, join = null, key = '', endAt = 0, startAt = 0, muted = false, lastTick = 0, spoken = '';
+let S = null, join = null, key = '', endAt = 0, startAt = 0, gallery = null, muted = false, lastTick = 0, spoken = '';
 const mem = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 
 const net = connect({
@@ -12,6 +12,7 @@ const net = connect({
     if (m.t === 'hosting') { mem('code', m.code); mem('key', m.key); }
     if (m.t === 'join') { join = m; if (S) { key = ''; render(); } }
     if (m.t === 'state') { S = m; render(); }
+    if (m.t === 'gallery') { gallery = m; key = ''; render(); }
     if (m.t === 'fx') effect(m);
   },
 });
@@ -64,7 +65,7 @@ const SCREENS = {
     },
     update() {
       const on = S.players.filter((p) => p.on).length;
-      $('.hintbar').textContent = !on ? 'Grab your phone and jump in!' : on < 3 ? `${3 - on} more for Doodle Telephone. Tap your character to jump!` : `${who(S.vip).name} picks the game on their phone`;
+      $('.hintbar').textContent = !on ? 'Grab your phone and jump in!' : on < 3 ? `${3 - on} more to play everything. Tap your character to jump!` : `${who(S.vip).name} picks the game on their phone`;
       screen.querySelectorAll('[data-pick]').forEach((b) => { b.disabled = on < GAMES[b.dataset.pick].min; });
       crowd($('.crowd'), S.players.map((p) => p.id));
     },
@@ -80,7 +81,7 @@ const SCREENS = {
   play: {
     build() {
       const g = S.game;
-      const t = { write: 'Write something silly!', draw: 'Draw it!', guess: 'What is THAT?!' }[g.type];
+      const t = { write: 'Write something silly!', draw: 'Draw it!', guess: 'What is THAT?!', name: 'Name that monster!', part: `Draw ${['a head', 'a body', 'some legs'][g.step]}!` }[g.type];
       screen.innerHTML = `<div class="center"><h1 class="big">${t}</h1><div class="clock"><span></span></div><div class="hintbar panel" style="position:static;transform:none">Round ${g.step + 1} of ${g.steps}</div></div><div class="crowd"></div>`;
       snd.sfx('go');
     },
@@ -128,6 +129,47 @@ const SCREENS = {
       el.querySelectorAll('canvas').forEach((c) => paint(c, g.pages[c.dataset.i].strokes));
       confetti(70); snd.sfx('fanfare');
     },
+  },
+  freveal: {
+    build() { screen.innerHTML = '<div class="head"><span class="panel"></span></div><div class="lab"></div>'; },
+    update() {
+      const g = S.game, lab = $('.lab'), mark = `${g.book}:${g.page}`;
+      $('.head span').textContent = `Monster ${g.book + 1} of ${g.books}`;
+      if (lab.dataset.mark === mark) return;
+      lab.dataset.mark = mark;
+      if (lab.dataset.book !== String(g.book)) {
+        lab.dataset.book = g.book;
+        lab.innerHTML = `<div class="slab"><canvas width="860" height="1806"></canvas>${[0, 1, 2].map((k) => `<div class="shut">${k ? '' : ICON.franken}<b>?</b></div>`).join('')}</div>${[0, 1, 2].map((k) => `<div class="maker m${k}">${face(g.authors[k])}<span class="tag">${h(who(g.authors[k]).name)} drew ${['the head', 'the body', 'the legs'][k]}</span></div>`).join('')}<div class="plate"></div>`;
+      }
+      const cv = $('canvas', lab), shown = Math.min(g.page, 2);
+      lab.querySelectorAll('.shut').forEach((n, k) => n.classList.toggle('open', k <= shown));
+      lab.querySelectorAll('.maker').forEach((n, k) => n.classList.toggle('on', k <= shown));
+      if (g.page < 0) { snd.sfx('go'); return; }
+      if (g.page < 3) { snd.sfx('whoosh'); setTimeout(() => cv.isConnected && replayMonster(cv, g.parts), 350); return; }
+      paintMonster(cv, g.parts);
+      lab.classList.add('alive');
+      $('.plate').innerHTML = `<small>It's alive! Meet</small><h1 class="big">${h(g.title)}</h1><div class="by">${face(g.driver, 'dance')}<span class="tag">named by ${h(who(g.driver).name)}</span></div>`;
+      temp('flash', '', 900); snd.sfx('thunder');
+      if (spoken !== `f${mark}`) { spoken = `f${mark}`; setTimeout(() => snd.say(`It's alive! Meet ${g.title}!`), 900); }
+    },
+  },
+  fvote: {
+    build() {
+      if (!ownGallery()) return;
+      screen.innerHTML = `<div class="votetop"><h1 class="big">Vote for your favourite!</h1><div class="clock small"><span></span></div></div>${lineup()}<div class="crowd"></div>`;
+      fillLineup(); snd.sfx('go');
+    },
+    update() { const c = $('.crowd'); if (c) crowd(c, S.game.order, (id) => (S.game.done.includes(id) ? 'done' : '')); },
+  },
+  fdone: {
+    build() {
+      if (!ownGallery()) return;
+      const v = S.game.votes, top = Math.max(...v), win = v.map((x, i) => i).filter((i) => top && v[i] === top);
+      const title = !win.length ? 'What a family!' : win.length > 1 ? "It's a tie!" : `${h(gallery.monsters[win[0]].name)} wins!`;
+      screen.innerHTML = `<div class="votetop"><h1 class="big">${title}</h1></div>${lineup(v, win)}<div class="hintbar panel portrait">${win.length === 1 ? `Made by ${gallery.monsters[win[0]].authors.slice(0, 3).map((id) => h(who(id).name)).join(', ')}` : 'The official family portrait'}</div>`;
+      fillLineup(); confetti(180); snd.sfx('fanfare');
+    },
+    update() {},
   },
   teledone: {
     build() {
@@ -186,10 +228,20 @@ const SCREENS = {
   },
 };
 
+// Asks for the finished monsters if this screen doesn't have them yet.
+function ownGallery() {
+  if (gallery?.id === S.game.id) return true;
+  screen.innerHTML = ''; net.send({ t: 'gallery' });
+  return false;
+}
+const lineup = (votes, win = []) => `<div class="lineup" style="--k:${gallery.monsters.length}">${gallery.monsters.map((m, i) => `<div class="mon ${win.includes(i) ? 'win' : ''}" style="animation-delay:${i * 0.1}s">${win.includes(i) ? CROWN : ''}<canvas width="440" height="924" style="animation-delay:${-i * 0.23}s"></canvas><b>${h(m.name)}</b>${votes ? `<i>${votes[i]} vote${votes[i] === 1 ? '' : 's'}</i>` : ''}</div>`).join('')}</div>`;
+const fillLineup = () => screen.querySelectorAll('.mon canvas').forEach((c, i) => paintMonster(c, gallery.monsters[i].parts));
+
 function currentScreen() {
   if (S.phase !== 'game') return S.phase;
   const g = S.game;
   if (g.name === 'brawl') return g.stage === 'done' ? 'brawldone' : 'brawl';
+  if (g.name === 'franken') return { play: 'play', reveal: 'freveal', vote: 'fvote', done: 'fdone' }[g.stage];
   return { play: 'play', reveal: 'reveal', done: 'teledone' }[g.stage];
 }
 function render() {
@@ -205,7 +257,7 @@ function render() {
     tools();
   }
   SCREENS[name].update();
-  snd.music({ lobby: 'jingle', intro: 'halls', play: 'halls', brawl: 'halls', brawldone: 'jingle', teledone: 'jingle' }[name] || null);
+  snd.music({ lobby: 'jingle', intro: 'halls', play: S.game?.name === 'franken' ? 'king' : 'halls', fvote: 'king', fdone: 'jingle', brawl: 'halls', brawldone: 'jingle', teledone: 'jingle' }[name] || null);
 }
 
 setInterval(() => {
@@ -278,7 +330,7 @@ function effect(m) {
 
 function tools() {
   const t = $('#tools');
-  t.innerHTML = `${S.phase === 'lobby' ? Object.entries(THEMES).map(([k, v]) => `<button data-theme="${k}" aria-pressed="${S.settings.theme === k}">${v}</button>`).join('') : `${S.game && S.game.stage === 'play' ? '<button data-a="skip">Skip ahead</button>' : ''}<button data-a="lobby">Back to lobby</button>`}<button data-a="mute">${muted ? 'Sound on' : 'Mute'}</button><button data-a="full">Full screen</button>`;
+  t.innerHTML = `${S.phase === 'lobby' ? Object.entries(THEMES).map(([k, v]) => `<button data-theme="${k}" aria-pressed="${S.settings.theme === k}">${v}</button>`).join('') : `${['play', 'vote'].includes(S.game?.stage) ? '<button data-a="skip">Skip ahead</button>' : ''}<button data-a="lobby">Back to lobby</button>`}<button data-a="mute">${muted ? 'Sound on' : 'Mute'}</button><button data-a="full">Full screen</button>`;
 }
 $('#tools').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
