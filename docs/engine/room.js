@@ -43,8 +43,8 @@ export class Room {
     if (!p && name) p = this.players.find((q) => !q.ws && q.name.toLowerCase() === name.toLowerCase());
     if (!p) {
       if (!name) return { error: 'needname' };
-      if (this.players.some((q) => q.name.toLowerCase() === name.toLowerCase())) return { error: 'That name is taken!' };
-      if (this.players.length >= MAX_PLAYERS) return { error: 'The party is full (10 players)' };
+      if (this.players.some((q) => q.name.toLowerCase() === name.toLowerCase())) return { error: 'That name is taken' };
+      if (this.players.length >= MAX_PLAYERS) return { error: 'Game is full (10 players max)' };
       const taken = new Set(this.players.map((q) => q.color));
       const color = [...Array(COLORS).keys()].find((c) => !taken.has(c)) ?? 0;
       p = { id: `p${this.nextId++}`, token: key(), name, color, avatar: this.cleanAvatar(m.avatar) };
@@ -159,6 +159,7 @@ export class Room {
         if (msg.victims[p.id]) p.send({ t: 'fx', kind: 'robbed', by: msg.who, count: msg.victims[p.id] });
       }
     }
+    if (msg.picked) this.players.find((p) => p.id === msg.picked.id)?.send({ t: 'fx', kind: 'picked', by: msg.who, points: msg.picked.points });
     if (msg.kind === 'plow') for (const p of this.players) p.send({ t: 'fx', kind: 'plow' });
   }
 

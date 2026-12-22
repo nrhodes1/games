@@ -1,6 +1,6 @@
 // Doodle Telephone: write -> draw -> guess -> draw -> guess ...
 // Every player starts a book; books rotate one seat per step.
-import { Rounds, REACTIONS, pick } from './rounds.js';
+import { Rounds, REACTIONS } from './rounds.js';
 import { cleanStrokes, cleanText } from './util.js';
 
 const SPEEDS = {
@@ -8,7 +8,7 @@ const SPEEDS = {
   normal: { write: 60, draw: 90, guess: 45 },
   speedy: { write: 35, draw: 50, guess: 25 },
 };
-const NO_TEXT = ['(stared silently into space)', '(was busy eating a mince pie)', '(blamed the wifi)'];
+const NO_TEXT = '(no answer)';
 
 // Always finish on a written guess, so an even group skips the last hop.
 export const stepCount = (n) => (n % 2 ? n : n - 1);
@@ -30,7 +30,7 @@ export class Telephone extends Rounds {
 
   makePage(pid, draft) {
     if (this.type === 'draw') return { type: 'draw', author: pid, likes: 0, strokes: draft || [] };
-    return { type: 'text', author: pid, likes: 0, text: draft || (this.step === 0 ? this.room.randomPrompt() : pick(NO_TEXT)) };
+    return { type: 'text', author: pid, likes: 0, text: draft || (this.step === 0 ? this.room.randomPrompt() : NO_TEXT) };
   }
 
   message(player, m) {

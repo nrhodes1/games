@@ -118,7 +118,7 @@ export function tvSocket() {
         return;
       }
       if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) {
-        toTv({ t: 'trouble', text: "Can't reach the internet, so new phones can't join. Retrying..." });
+        toTv({ t: 'trouble', text: "No internet, so new phones can't join" });
         if (peer.destroyed) setTimeout(() => openParty(room.code, true), 4000);
       }
     });

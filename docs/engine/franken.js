@@ -7,8 +7,7 @@ const SPEEDS = { chill: { part: 120, name: 60, vote: 60 }, normal: { part: 75, n
 const PARTS = 3;
 const SLIVER = 610; // only strokes reaching below this line are sent to the next player
 
-const FIRST = ['Sir', 'Auntie', 'Baby', 'Professor', 'Captain', 'Lady', 'Big', 'Uncle', 'Princess', 'Lord'];
-const LAST = ['Wobblebottom', 'Von Noodle', 'Crumpet', 'McSquish', 'Gravypants', 'Sproutface', 'Snortington', 'Biscuit', 'Fuzzknuckle', 'Pudding'];
+const NAMES = ['Kevin', 'Big Dave', 'Susan', 'Gary', 'Uncle Steve', 'Barbara', 'Little Tim', 'Mr. Pickles', 'Brenda', 'Carl', 'Doug', 'Stinky Pete', 'Linda', 'Greg', 'Meatball', 'Tina', 'Old Frank', 'Bubbles'];
 
 // Also stands in for anyone who draws nothing, so no monster is left headless.
 export function stockPart(k, c = pick(['#ff3b4e', '#2f8fff', '#35b85a', '#ff9d2e', '#8f5bf0', '#ff7fc4'])) {
@@ -34,7 +33,7 @@ export class Franken extends Rounds {
   limits() { return SPEEDS[this.room.settings.speed] || SPEEDS.normal; }
   seconds() { return this.limits()[this.type]; }
   clean(v) { return this.type === 'part' ? cleanStrokes(v) : cleanText(v, 28); }
-  idea() { return `${pick(FIRST)} ${pick(LAST)}`; }
+  idea() { return pick(NAMES); }
 
   makePage(pid, draft) {
     if (this.type === 'part') return { author: pid, strokes: draft?.length ? draft : stockPart(this.step) };

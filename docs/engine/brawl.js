@@ -1,5 +1,7 @@
-// Word Brawl: everyone plays crossword words on one shared board at once.
-// Every tile in a word you make turns your colour, including other people's.
+// Word War: everyone plays crossword words on one shared board at once.
+// Every tile in a word you make turns your colour, including other people's,
+// and is worth its letter value for as long as it stays yours.
+import { VALUES, POWERS, PICKPOCKET } from './letters.js';
 // The word list is loaded by whoever runs the engine (Node or the TV's browser).
 export const DICT = new Set();
 export function loadWords(text) { for (const w of text.split('\n')) if (w) DICT.add(w.trim()); }
@@ -14,9 +16,10 @@ const FREEZE = 7000;
 const SWAP_COOLDOWN = 6000;
 const PLOW_ROWS = 5;
 const PLOW_AT = 0.36; // crosswords get cramped well before the board is full
+const POWER_BAG = Object.entries(POWERS).flatMap(([k, p]) => Array(p.weight).fill(k));
 const rnd = (n) => Math.floor(Math.random() * n);
 
-export const boardSize = (players) => (players <= 3 ? 15 : players <= 5 ? 17 : 19);
+export const boardSize = (players) => (players <= 3 ? 17 : players <= 5 ? 19 : 21);
 
 export class Brawl {
   static min = 1;
@@ -28,11 +31,11 @@ export class Brawl {
     this.tileId = 0;
     const players = room.activePlayers();
     this.size = boardSize(players.length);
-    this.board = Array(this.size * this.size).fill(null); // {l, o: playerId|null}
-    this.power = new Map(); // index -> star | bomb | freeze
+    this.board = Array(this.size * this.size).fill(null); // {l, o: playerId|null, lock?: true}
+    this.power = new Map(); // index -> a key of POWERS
     players.forEach((p) => this.addPlayer(p));
     this.seed();
-    this.scatterPower(Math.round(this.size * 1.1));
+    this.scatterPower(Math.round(this.size * 1.4));
     this.stage = 'play';
     this.startsAt = Date.now() + COUNTDOWN;
     this.duration = Math.min(15, Math.max(1, room.settings.minutes || 5)) * 60000;
@@ -67,7 +70,7 @@ export class Brawl {
   seed() {
     // Spread neutral words out so nobody has to queue for the middle.
     const n = this.size;
-    const rows = n >= 17 ? [2, Math.floor(n / 2), n - 3] : [3, n - 4];
+    const rows = n >= 21 ? [2, 7, 13, 18] : [2, Math.floor(n / 2), n - 3];
     const words = [...SEEDS].sort(() => Math.random() - 0.5);
     rows.forEach((y, i) => {
       const w = words[i];
@@ -84,16 +87,15 @@ export class Brawl {
   }
 
   scatterPower(count) {
-    const kinds = ['star', 'star', 'star', 'bomb', 'bomb', 'freeze'];
     for (let tries = 0; count > 0 && tries < 500; tries++) {
       const i = rnd(this.board.length);
       if (this.board[i] || this.power.has(i)) continue;
-      this.power.set(i, kinds[rnd(kinds.length)]);
+      this.power.set(i, POWER_BAG[rnd(POWER_BAG.length)]);
       count--;
     }
   }
 
-  // Pure check, shared by the live preview and the real play.
+  // Shared by the live preview and the real play. Changes nothing.
   evaluate(pid, cells) {
     const s = this.stats.get(pid);
     const bad = (reason) => ({ ok: false, reason });
@@ -102,10 +104,10 @@ export class Brawl {
     const used = new Set();
     for (const c of cells) {
       const tile = s.rack.find((t) => t.id === c?.id);
-      if (!tile || used.has(tile.id)) return bad('Those letters have gone');
+      if (!tile || used.has(tile.id)) return bad("You don't have those letters");
       if (![c.x, c.y].every((n) => Number.isInteger(n) && n >= 0 && n < this.size)) return bad('Off the board');
       const i = c.y * this.size + c.x;
-      if (this.board[i] || placed.has(i)) return bad('Someone beat you to that spot!');
+      if (this.board[i] || placed.has(i)) return bad('Someone took that spot');
       used.add(tile.id);
       placed.set(i, tile.l);
     }
@@ -123,27 +125,35 @@ export class Brawl {
     const flat = cells.every((c) => c.y === y0);
     if (!flat && !cells.every((c) => c.x === x0)) return bad('Keep it in one line');
     const main = flat ? run(x0, y0, 1, 0) : run(x0, y0, 0, 1);
-    if (![...placed.keys()].every((i) => main.idx.includes(i))) return bad('No gaps allowed');
+    if (![...placed.keys()].every((i) => main.idx.includes(i))) return bad('No gaps');
     const words = [main, ...cells.map((c) => (flat ? run(c.x, c.y, 0, 1) : run(c.x, c.y, 1, 0)))]
       .filter((r) => r.word.length > 1);
     const touched = new Set(words.flatMap((w) => w.idx));
-    if (![...touched].some((i) => this.board[i])) return bad('Join onto a word on the board');
+    if (![...touched].some((i) => this.board[i])) return bad('Connect to a word');
     const wrong = words.find((w) => !DICT.has(w.word.toLowerCase()));
     if (wrong) return bad(`${wrong.word} isn't a word`);
 
-    // Bombs also grab every tile next to them.
+    const mine = new Set(touched); // the word itself, which is all a shield covers
     const powers = [...placed.keys()].filter((i) => this.power.has(i)).map((i) => ({ i, kind: this.power.get(i) }));
+    const n = this.size;
+    let times = 1;
     for (const { i, kind } of powers) {
-      if (kind !== 'bomb') continue;
-      const bx = i % this.size, by = Math.floor(i / this.size);
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (this.at(bx + dx, by + dy)) touched.add((by + dy) * this.size + bx + dx);
+      const px = i % n, py = Math.floor(i / n);
+      if (kind === 'double') times *= 2;
+      if (kind === 'bomb') {
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (this.at(px + dx, py + dy)) touched.add((py + dy) * n + px + dx);
+      }
     }
+    // Shielded tiles can be built on but never taken.
+    for (const i of touched) if (this.board[i]?.lock && this.board[i].o !== pid) { touched.delete(i); mine.delete(i); }
     const longest = words.reduce((a, w) => (w.word.length > a.length ? w.word : a), '');
-    const bonus = Math.max(0, longest.length - 4) * 2 + (placed.size === RACK ? 10 : 0)
-      + powers.filter((p) => p.kind === 'star').length * 5;
     const fresh = [...touched].filter((i) => this.board[i]?.o !== pid);
-    const stolen = fresh.filter((i) => this.board[i]?.o);
-    return { ok: true, words: words.map((w) => w.word), longest, gain: fresh.length + bonus, bonus, placed, touched: [...touched], stolen, powers };
+    const tiles = fresh.reduce((sum, i) => sum + VALUES[placed.get(i) || this.board[i].l], 0);
+    const bonus = tiles * (times - 1) + Math.max(0, longest.length - 4) * 3 + (placed.size === RACK ? 20 : 0);
+    return {
+      ok: true, words: words.map((w) => w.word), longest, gain: tiles + bonus, bonus, placed, touched: [...touched], powers,
+      stolen: fresh.filter((i) => this.board[i]?.o), shielded: powers.some((p) => p.kind === 'shield') ? [...mine] : [],
+    };
   }
 
   message(player, m) {
@@ -153,11 +163,11 @@ export class Brawl {
     if (!s) return;
     if (m.t === 'check') {
       const r = this.evaluate(player.id, m.cells);
-      player.send({ t: 'check', seq: m.seq, ok: r.ok, reason: r.reason, gain: r.gain, words: r.words });
+      player.send({ t: 'check', seq: m.seq, ok: r.ok, reason: r.reason, gain: r.gain, words: r.words, powers: r.powers?.map((p) => p.kind) });
       return;
     }
     if (now < this.startsAt) {
-      if (m.t === 'play') player.send({ t: 'played', ok: false, reason: 'Wait for the word BRAWL!' });
+      if (m.t === 'play') player.send({ t: 'played', ok: false, reason: 'Not started yet' });
       return;
     }
     if (now < s.frozenUntil) return;
@@ -180,6 +190,7 @@ export class Brawl {
     for (const i of r.stolen) victims[this.board[i].o] = (victims[this.board[i].o] || 0) + 1;
     for (const [i, l] of r.placed) { this.board[i] = { l, o: player.id }; this.power.delete(i); }
     for (const i of r.touched) this.board[i].o = player.id;
+    for (const i of r.shielded) this.board[i].lock = true;
     const used = new Set(cells.map((c) => c.id));
     s.rack = s.rack.filter((t) => !used.has(t.id));
     this.refill(s);
@@ -188,16 +199,24 @@ export class Brawl {
     s.steals += r.stolen.length;
     if (r.longest.length > s.longest.length) s.longest = r.longest;
 
-    let frozen = null;
+    const rival = () => this.scores().find((x) => x.id !== player.id); // best-placed
+    let frozen = null, picked = null;
+    const pockets = r.powers.filter((p) => p.kind === 'thief').length;
+    if (pockets) {
+      const v = rival();
+      const points = Math.min(PICKPOCKET * pockets, Math.max(0, v?.score || 0));
+      if (points) { this.stats.get(v.id).bonus -= points; s.bonus += points; r.gain += points; picked = { id: v.id, points }; }
+    }
     if (r.powers.some((p) => p.kind === 'freeze')) {
-      frozen = this.scores().find((x) => x.id !== player.id)?.id || null; // best-placed rival
+      frozen = rival()?.id || null;
       if (frozen) this.stats.get(frozen).frozenUntil = Date.now() + FREEZE;
     }
     player.send({ t: 'played', ok: true, gain: r.gain, word: r.longest });
+    this.scatterPower(r.powers.length); // used squares pop up somewhere else
     this.log = [{ who: player.id, word: r.longest, gain: r.gain, stole: r.stolen.length }, ...this.log].slice(0, 5);
     this.room.fx({
       kind: 'word', who: player.id, word: r.longest, gain: r.gain, cells: r.touched,
-      placed: [...r.placed.keys()], powers: r.powers, victims, frozen,
+      placed: [...r.placed.keys()], powers: r.powers, victims, frozen, picked,
     });
     this.maybePlow();
     this.room.broadcast();
@@ -215,7 +234,7 @@ export class Brawl {
     }
     for (let i = top * n; i < (top + PLOW_ROWS) * n; i++) {
       const o = this.board[i]?.o;
-      if (o) this.stats.get(o).banked++;
+      if (o) this.stats.get(o).banked += VALUES[this.board[i].l];
       this.board[i] = null;
     }
     const w = SEEDS[rnd(SEEDS.length)];
@@ -226,7 +245,7 @@ export class Brawl {
 
   scores() {
     const land = {};
-    for (const c of this.board) if (c?.o) land[c.o] = (land[c.o] || 0) + 1;
+    for (const c of this.board) if (c?.o) land[c.o] = (land[c.o] || 0) + VALUES[c.l];
     return this.order.map((id) => {
       const s = this.stats.get(id);
       return { id, score: (land[id] || 0) + s.bonus + s.banked, land: land[id] || 0, words: s.words, steals: s.steals, longest: s.longest };
@@ -247,6 +266,7 @@ export class Brawl {
       name: 'brawl', stage: this.stage, size: this.size, order: this.order,
       letters: this.board.map((c) => c?.l || '.').join(''),
       owners: this.board.map((c) => (c?.o ? this.order.indexOf(c.o) : -1)),
+      locks: this.board.flatMap((c, i) => (c?.lock ? [i] : [])),
       power: Object.fromEntries(this.power),
       scores: this.scores(), duration: this.duration,
       startsIn: Math.max(0, this.startsAt - now),

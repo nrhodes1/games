@@ -68,28 +68,28 @@ function brawl() {
   return { room, g, rack, a: room.players[0], b: room.players[1] };
 }
 
-test('brawl: extending a word steals it', () => {
+test('word war: extending a word steals it', () => {
   const { room, g, rack, a, b } = brawl();
   rack(a, 'SXXXXXX'); g.message(a, { t: 'play', cells: [{ id: 1, x: 8, y: 5 }] });
-  assert.equal(g.scores()[0].id, a.id); assert.equal(g.scores()[0].score, 4);
+  assert.equal(g.scores()[0].id, a.id); assert.equal(g.scores()[0].score, 6); // C3 A1 T1 S1
   rack(b, 'SOXXXXX'); // SO down through the S? -> "CATS" untouched, use SO
   g.message(b, { t: 'play', cells: [{ id: 2, x: 8, y: 6 }] });
   assert.equal(g.at(8, 5).o, b.id); assert.equal(g.at(7, 5).o, a.id);
   assert.equal(g.stats.get(b.id).steals, 1); room.destroy();
 });
 
-test('brawl: rejects bad plays', () => {
+test('word war: rejects bad plays', () => {
   const { room, g, rack, a } = brawl();
   rack(a, 'SXTOAEI');
   const no = (cells, re) => assert.match(g.evaluate(a.id, cells).reason, re);
-  no([], /Place/); no([{ id: 1, x: 5, y: 5 }], /beat you/); no([{ id: 2, x: 8, y: 5 }], /CATX/);
-  no([{ id: 3, x: 0, y: 0 }, { id: 4, x: 1, y: 0 }], /Join/); no([{ id: 1, x: 8, y: 5 }, { id: 4, x: 10, y: 5 }], /gaps/);
-  no([{ id: 1, x: 8, y: 5 }, { id: 4, x: 9, y: 6 }], /line/); no([{ id: 99, x: 8, y: 5 }], /gone/); no([{ id: 1, x: 8.5, y: 5 }], /Off/); no([null], /gone/);
-  no([{ id: 1, x: 8, y: 5 }, { id: 1, x: 9, y: 5 }], /gone/);
+  no([], /Place/); no([{ id: 1, x: 5, y: 5 }], /took that/); no([{ id: 2, x: 8, y: 5 }], /CATX/);
+  no([{ id: 3, x: 0, y: 0 }, { id: 4, x: 1, y: 0 }], /Connect/); no([{ id: 1, x: 8, y: 5 }, { id: 4, x: 10, y: 5 }], /gaps/);
+  no([{ id: 1, x: 8, y: 5 }, { id: 4, x: 9, y: 6 }], /line/); no([{ id: 99, x: 8, y: 5 }], /don't have/); no([{ id: 1, x: 8.5, y: 5 }], /Off/); no([null], /don't have/);
+  no([{ id: 1, x: 8, y: 5 }, { id: 1, x: 9, y: 5 }], /don't have/);
   room.destroy();
 });
 
-test('brawl: bomb grabs neighbours, freeze hits a rival, plow keeps points', () => {
+test('word war: bomb grabs neighbours, freeze hits a rival, plow keeps points', () => {
   const { room, g, rack, a, b } = brawl();
   g.board[7 * g.size + 9] = { l: 'Z', o: b.id };
   g.power.set(5 * g.size + 8, 'bomb');
@@ -101,6 +101,31 @@ test('brawl: bomb grabs neighbours, freeze hits a rival, plow keeps points', () 
   assert.deepEqual(Object.fromEntries(g.scores().map((s) => [s.id, s.score])), before);
   assert.ok(g.board.filter(Boolean).length < g.board.length * 0.45);
   room.destroy();
+});
+
+test('word war: power squares do what they say', () => {
+  const play = (kind, before) => {
+    const w = brawl(), { g, rack, a, b } = w;
+    g.board[1 * g.size + 8] = { l: 'Z', o: b.id }; // same column as the S, far away
+    g.power.set(5 * g.size + 8, kind);
+    before?.(w);
+    rack(a, 'SEEEAAT');
+    const cells = [{ id: 1, x: 8, y: 5 }];
+    g.scatterPower = () => {};
+    g.message(a, { t: 'play', cells });
+    const score = (p) => g.scores().find((s) => s.id === p.id).score;
+    const out = { ...w, mine: score(a), theirs: score(b) };
+    w.room.destroy();
+    return out;
+  };
+  assert.equal(play('double').mine, 12);
+  const t = play('thief'); assert.equal(t.mine, 16); assert.equal(t.theirs, 0);
+  const f = play('freeze'); assert.ok(f.g.stats.get(f.b.id).frozenUntil > Date.now());
+  const s = play('shield'); assert.equal(s.g.view(null).locks.length, 4);
+  // The rival can build off a shielded word but not take it.
+  s.g.stage = 'play'; s.rack(s.b, 'OXXXXXX');
+  s.g.message(s.b, { t: 'play', cells: [{ id: 1, x: 8, y: 6 }] });
+  assert.equal(s.g.at(8, 6).o, s.b.id); assert.equal(s.g.at(8, 5).o, s.a.id);
 });
 
 test('racks stay playable', () => {

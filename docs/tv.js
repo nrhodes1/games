@@ -1,6 +1,7 @@
-import { connect, critter, h, $, COLORS, ICON, GAMES, paint, replay, paintMonster, replayMonster } from './shared.js';
+import { connect, critter, h, $, COLORS, ICON, GAMES, tile, paint, replay, paintMonster, replayMonster } from './shared.js';
 import { setScene, THEMES } from './scenes.js';
 import * as snd from './sound.js';
+import { POWERS } from './engine/letters.js';
 import { tvSocket } from './transport.js';
 import { toString as qrSvg } from './vendor/qrcode.js';
 
@@ -67,12 +68,12 @@ const SCREENS = {
       screen.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => net.send({ t: 'pick', game: b.dataset.pick }); });
       $('.crowd', screen).onclick = (e) => {
         const id = e.target.closest('.pal')?.dataset.id;
-        if (id && confirm(`Remove ${who(id).name} from the party?`)) net.send({ t: 'remove', id });
+        if (id && confirm(`Remove ${who(id).name} from the game?`)) net.send({ t: 'remove', id });
       };
     },
     update() {
       const on = S.players.filter((p) => p.on).length;
-      $('.hintbar').textContent = trouble || (!on ? 'Grab your phone and jump in!' : on < 3 ? `${3 - on} more to play everything. Tap your character to jump!` : `${who(S.vip).name} picks the game on their phone`);
+      $('.hintbar').textContent = trouble || (!on ? 'Scan the code to join' : on < 3 ? `${3 - on} more to play all the games` : `${who(S.vip).name} is picking a game`);
       screen.querySelectorAll('[data-pick]').forEach((b) => { b.disabled = on < GAMES[b.dataset.pick].min; });
       crowd($('.crowd'), S.players.map((p) => p.id));
     },
@@ -80,15 +81,15 @@ const SCREENS = {
   intro: {
     build() {
       const g = GAMES[S.pick];
-      screen.innerHTML = `<div class="center"><div class="hero">${ICON[S.pick]}</div><h1 class="big">${g.title}</h1><div class="steps">${g.steps.map((s, i) => `<div class="step panel" style="animation-delay:${0.4 + i * 0.7}s"><b>${i + 1}</b>${s}</div>`).join('')}</div>${S.pick === 'brawl' ? `<div class="panel" style="padding:10px 36px;font-size:34px;display:flex;gap:18px;align-items:center">${['star', 'bomb', 'freeze'].map((k, i) => `<span style="width:58px">${ICON[k]}</span>${['+5 points', 'grabs nearby tiles', 'freezes a rival'][i]}`).join('')}</div>` : ''}<div class="hintbar panel" style="position:static;transform:none"></div></div>`;
+      screen.innerHTML = `<div class="center"><div class="hero">${ICON[S.pick]}</div><h1 class="big">${g.title}</h1><div class="steps">${g.steps.map((s, i) => `<div class="step panel" style="animation-delay:${0.4 + i * 0.7}s"><b>${i + 1}</b>${s}</div>`).join('')}</div>${S.pick === 'brawl' ? `<div class="legend panel">${Object.entries(POWERS).map(([k, p]) => `<span>${ICON[k]}${p.does}</span>`).join('')}</div>` : ''}<div class="hintbar panel" style="position:static;transform:none"></div></div>`;
       g.steps.forEach((_, i) => setTimeout(() => S.phase === 'intro' && snd.sfx('pop'), 400 + i * 700));
     },
-    update() { $('.hintbar').textContent = `${who(S.vip).name}, tap "Let's go" when everyone's ready`; },
+    update() { $('.hintbar').textContent = `${who(S.vip).name} will start when everyone's ready`; },
   },
   play: {
     build() {
       const g = S.game;
-      const t = { write: 'Write something silly!', draw: 'Draw it!', guess: 'What is THAT?!', name: 'Name that monster!', part: `Draw ${['a head', 'a body', 'some legs'][g.step]}!` }[g.type];
+      const t = { write: 'Write something', draw: 'Draw it', guess: 'What is it?', name: 'Name the monster', part: `Draw ${['a head', 'a body', 'some legs'][g.step]}` }[g.type];
       screen.innerHTML = `<div class="center"><h1 class="big">${t}</h1><div class="clock"><span></span></div><div class="hintbar panel" style="position:static;transform:none">Round ${g.step + 1} of ${g.steps}</div></div><div class="crowd"></div>`;
       snd.sfx('go');
     },
@@ -99,7 +100,7 @@ const SCREENS = {
     update() {
       const g = S.game, pages = $('.pages');
       const owner = h(who(g.owner).name);
-      $('.head span').innerHTML = `<b>${owner}</b>'s story, book ${g.book + 1} of ${g.books}`;
+      $('.head span').innerHTML = `<b>${owner}</b>'s story, ${g.book + 1} of ${g.books}`;
       const mark = `${g.book}:${g.page}`;
       if (pages.dataset.mark === mark) return;
       pages.dataset.mark = mark;
@@ -132,7 +133,7 @@ const SCREENS = {
     },
     recap(el, g) {
       const first = g.pages[0], last = g.pages.at(-1);
-      el.innerHTML = `<div class="recap"><h1 class="big">And that's how...</h1><div class="versus"><div class="panel"><small>It started as</small>${h(first.text)}</div><svg class="arrow" viewBox="0 0 110 80"><path d="M6 28h56V6l42 34-42 34V52H6z" fill="#ffd02e" stroke="#2b1650" stroke-width="6" stroke-linejoin="round"/></svg><div class="panel"><small>It ended up as</small>${h(last.text)}</div></div><div class="strip">${g.pages.map((p, i) => `<div class="mini" style="animation-delay:${i * 0.12}s"><div class="paper ${p.type === 'draw' ? 'art' : ''}">${p.type === 'draw' ? `<canvas width="456" height="456" data-i="${i}"></canvas>` : h(p.text)}</div>${h(who(p.author).name)}</div>`).join('')}</div></div>`;
+      el.innerHTML = `<div class="recap"><h1 class="big">Before and after</h1><div class="versus"><div class="panel"><small>Started as</small>${h(first.text)}</div><svg class="arrow" viewBox="0 0 110 80"><path d="M6 28h56V6l42 34-42 34V52H6z" fill="#ffd02e" stroke="#2b1650" stroke-width="6" stroke-linejoin="round"/></svg><div class="panel"><small>Ended as</small>${h(last.text)}</div></div><div class="strip">${g.pages.map((p, i) => `<div class="mini" style="animation-delay:${i * 0.12}s"><div class="paper ${p.type === 'draw' ? 'art' : ''}">${p.type === 'draw' ? `<canvas width="456" height="456" data-i="${i}"></canvas>` : h(p.text)}</div>${h(who(p.author).name)}</div>`).join('')}</div></div>`;
       el.querySelectorAll('canvas').forEach((c) => paint(c, g.pages[c.dataset.i].strokes));
       confetti(70); snd.sfx('fanfare');
     },
@@ -155,15 +156,15 @@ const SCREENS = {
       if (g.page < 3) { snd.sfx('whoosh'); setTimeout(() => cv.isConnected && replayMonster(cv, g.parts), 350); return; }
       paintMonster(cv, g.parts);
       lab.classList.add('alive');
-      $('.plate').innerHTML = `<small>It's alive! Meet</small><h1 class="big">${h(g.title)}</h1><div class="by">${face(g.driver, 'dance')}<span class="tag">named by ${h(who(g.driver).name)}</span></div>`;
+      $('.plate').innerHTML = `<small>It's alive!</small><h1 class="big">${h(g.title)}</h1><div class="by">${face(g.driver, 'dance')}<span class="tag">named by ${h(who(g.driver).name)}</span></div>`;
       temp('flash', '', 900); snd.sfx('thunder');
-      if (spoken !== `f${mark}`) { spoken = `f${mark}`; setTimeout(() => snd.say(`It's alive! Meet ${g.title}!`), 900); }
+      if (spoken !== `f${mark}`) { spoken = `f${mark}`; setTimeout(() => snd.say(`It's alive! ${g.title}!`), 900); }
     },
   },
   fvote: {
     build() {
       if (!ownGallery()) return;
-      screen.innerHTML = `<div class="votetop"><h1 class="big">Vote for your favourite!</h1><div class="clock small"><span></span></div></div>${lineup()}<div class="crowd"></div>`;
+      screen.innerHTML = `<div class="votetop"><h1 class="big">Vote for the best one</h1><div class="clock small"><span></span></div></div>${lineup()}<div class="crowd"></div>`;
       fillLineup(); snd.sfx('go');
     },
     update() { const c = $('.crowd'); if (c) crowd(c, S.game.order, (id) => (S.game.done.includes(id) ? 'done' : '')); },
@@ -172,8 +173,8 @@ const SCREENS = {
     build() {
       if (!ownGallery()) return;
       const v = S.game.votes, top = Math.max(...v), win = v.map((x, i) => i).filter((i) => top && v[i] === top);
-      const title = !win.length ? 'What a family!' : win.length > 1 ? "It's a tie!" : `${h(gallery.monsters[win[0]].name)} wins!`;
-      screen.innerHTML = `<div class="votetop"><h1 class="big">${title}</h1></div>${lineup(v, win)}<div class="hintbar panel portrait">${win.length === 1 ? `Made by ${gallery.monsters[win[0]].authors.slice(0, 3).map((id) => h(who(id).name)).join(', ')}` : 'The official family portrait'}</div>`;
+      const title = !win.length ? 'No votes' : win.length > 1 ? "It's a tie!" : `${h(gallery.monsters[win[0]].name)} wins!`;
+      screen.innerHTML = `<div class="votetop"><h1 class="big">${title}</h1></div>${lineup(v, win)}<div class="hintbar panel portrait">${win.length === 1 ? `Made by ${gallery.monsters[win[0]].authors.slice(0, 3).map((id) => h(who(id).name)).join(', ')}` : 'All the monsters'}</div>`;
       fillLineup(); confetti(180); snd.sfx('fanfare');
     },
     update() {},
@@ -182,10 +183,10 @@ const SCREENS = {
     build() {
       const a = S.game.awards, top = a.totals[0];
       const cards = [];
-      if (a.drawing) cards.push(`<div class="award panel"><h3>Best masterpiece</h3><canvas width="660" height="660"></canvas><span>by <b>${h(who(a.drawing.author).name)}</b></span></div>`);
-      if (top?.likes) cards.push(`<div class="award panel" style="background:var(--b);animation-delay:.3s"><h3>Star of the show</h3>${face(top.id, 'dance')}<b style="font-size:54px">${h(who(top.id).name)}</b><span>${top.likes} reaction${top.likes === 1 ? '' : 's'}</span></div>`);
-      if (a.text) cards.push(`<div class="award panel" style="animation-delay:.6s"><h3>Funniest words</h3><q>${h(a.text.text)}</q><span>by <b>${h(who(a.text.author).name)}</b></span></div>`);
-      screen.innerHTML = `<div class="center"><h1 class="big">What a masterpiece!</h1><div class="awards">${cards.join('') || `<div class="award panel"><h3>Everyone's a winner</h3>${face(S.game.order[0], 'dance')}</div>`}</div></div>`;
+      if (a.drawing) cards.push(`<div class="award panel"><h3>Best drawing</h3><canvas width="660" height="660"></canvas><span>by <b>${h(who(a.drawing.author).name)}</b></span></div>`);
+      if (top?.likes) cards.push(`<div class="award panel" style="background:var(--b);animation-delay:.3s"><h3>Most reactions</h3>${face(top.id, 'dance')}<b style="font-size:54px">${h(who(top.id).name)}</b><span>${top.likes} reaction${top.likes === 1 ? '' : 's'}</span></div>`);
+      if (a.text) cards.push(`<div class="award panel" style="animation-delay:.6s"><h3>Best line</h3><q>${h(a.text.text)}</q><span>by <b>${h(who(a.text.author).name)}</b></span></div>`);
+      screen.innerHTML = `<div class="center"><h1 class="big">Results</h1><div class="awards">${cards.join('') || `<div class="award panel"><h3>Thanks for playing</h3>${face(S.game.order[0], 'dance')}</div>`}</div></div>`;
       if (a.drawing) paint($('.award canvas'), a.drawing.strokes);
       confetti(160); snd.sfx('fanfare');
     },
@@ -200,15 +201,16 @@ const SCREENS = {
       if (S.game.startsIn > 1500) shout('Get ready!');
     },
     update() {
-      const g = S.game;
+      const g = S.game, locks = new Set(g.locks);
       this.cells.forEach((c, i) => {
         const l = g.letters[i], o = g.owners[i], pw = g.power[i];
-        const sig = l + o + (pw || '');
+        const sig = l + o + (pw || '') + locks.has(i);
         if (this.sig[i] === sig) return;
         this.sig[i] = sig;
         c.classList.toggle('tilex', l !== '.');
+        c.classList.toggle('lock', locks.has(i));
         c.style.setProperty('--col', o >= 0 ? col(g.order[o]) : '#fff');
-        if (l !== '.') c.textContent = l; else c.innerHTML = pw ? ICON[pw] : '';
+        if (l !== '.') c.innerHTML = tile(l); else c.innerHTML = pw ? ICON[pw] : '';
       });
       const b = $('.board'), step = Math.min(98, 700 / g.scores.length);
       g.scores.forEach((s, i) => {
@@ -228,7 +230,7 @@ const SCREENS = {
       const s = S.game.scores, by = (f) => [...s].sort((a, b) => f(b) - f(a))[0];
       const order = [s[1], s[0], s[2]].filter(Boolean);
       const thief = by((x) => x.steals), long = by((x) => x.longest.length), busy = by((x) => x.words);
-      screen.innerHTML = `<div class="center"><h1 class="big">${h(who(s[0].id).name)} wins!</h1><div class="row"><div class="podium">${order.map((x) => { const r = s.indexOf(x); return `<div class="place" style="animation-delay:${[1.2, 0.7, 0.2][r]}s">${r ? '' : CROWN.replace('class="crown"', 'width="110"')}${face(x.id, r ? '' : 'dance')}<div class="block" style="background:${col(x.id)};height:${[420, 310, 230][r]}px">${x.score}<small>${h(who(x.id).name)}</small></div></div>`; }).join('')}</div><div class="sidebits">${long.longest ? `<div class="panel">Longest word<b>${h(long.longest)}, ${h(who(long.id).name)}</b></div>` : ''}${thief.steals ? `<div class="panel">Biggest thief<b>${h(who(thief.id).name)} stole ${thief.steals}</b></div>` : ''}${busy.words ? `<div class="panel">Busiest brain<b>${h(who(busy.id).name)}, ${busy.words} words</b></div>` : ''}${s.length > 3 ? `<div class="panel">${s.slice(3).map((x, i) => `${i + 4}. ${h(who(x.id).name)} ${x.score}`).join('<br>')}</div>` : ''}</div></div></div>`;
+      screen.innerHTML = `<div class="center"><h1 class="big">${h(who(s[0].id).name)} wins!</h1><div class="row"><div class="podium">${order.map((x) => { const r = s.indexOf(x); return `<div class="place" style="animation-delay:${[1.2, 0.7, 0.2][r]}s">${r ? '' : CROWN.replace('class="crown"', 'width="110"')}${face(x.id, r ? '' : 'dance')}<div class="block" style="background:${col(x.id)};height:${[420, 310, 230][r]}px">${x.score}<small>${h(who(x.id).name)}</small></div></div>`; }).join('')}</div><div class="sidebits">${long.longest ? `<div class="panel">Longest word<b>${h(long.longest)}, ${h(who(long.id).name)}</b></div>` : ''}${thief.steals ? `<div class="panel">Most stolen<b>${h(who(thief.id).name)}, ${thief.steals} tiles</b></div>` : ''}${busy.words ? `<div class="panel">Most words<b>${h(who(busy.id).name)}, ${busy.words}</b></div>` : ''}${s.length > 3 ? `<div class="panel">${s.slice(3).map((x, i) => `${i + 4}. ${h(who(x.id).name)} ${x.score}`).join('<br>')}</div>` : ''}</div></div></div>`;
       confetti(200); snd.sfx('fanfare');
     },
     update() {},
@@ -259,7 +261,7 @@ function render() {
   const k = `${name}|${S.phase === 'intro' ? S.pick : ''}|${g?.step ?? ''}|${g?.size ?? ''}`;
   if (k !== key) {
     key = k; lastTick = 0;
-    screen.className = name;
+    screen.className = name === 'intro' && S.pick === 'brawl' ? 'intro brawlintro' : name;
     SCREENS[name].build();
     tools();
   }
@@ -282,7 +284,7 @@ setInterval(() => {
   const t = $('.time');
   if (t) {
     if (wait > 0) { if (changed && wait <= 3) { shout(wait); snd.sfx('tick'); } t.textContent = 'Ready?'; return; }
-    if (startAt) { startAt = 0; shout('BRAWL!'); snd.sfx('go'); }
+    if (startAt) { startAt = 0; shout('WAR!'); snd.sfx('go'); }
     t.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     t.classList.toggle('hurry', left <= 20);
     if (changed && left === 60) shout('One minute!');
@@ -311,7 +313,7 @@ function effect(m) {
   if (m.kind === 'react') { temp('reactfly', `${h(m.emoji)}<small>${h(who(m.from).name)}</small>`, 2800, `left:${5 + Math.random() * 85}%`); snd.sfx('pop'); }
   const arena = $('.arena');
   if (!arena) return;
-  const n = S.game.size, cell = 1000 / n;
+  const n = S.game.size, cell = 1040 / n;
   if (m.kind === 'word') {
     // Fires just before the new state lands, so animate once it has.
     setTimeout(() => {
@@ -319,10 +321,11 @@ function effect(m) {
       m.cells.forEach((i, j) => setTimeout(() => { const c = cells[i]; c.classList.remove('zap'); c.getBoundingClientRect(); c.classList.add('zap'); }, j * 40));
     }, 30);
     const mid = m.placed[Math.floor(m.placed.length / 2)];
-    temp('plus', `${h(m.word)} +${m.gain}`, 1700, `left:${Math.max(220, 50 + ((mid % n) + 0.5) * cell)}px;top:${Math.max(120, 40 + Math.floor(mid / n) * cell)}px;color:${col(m.who)}`);
+    temp('plus', `${h(m.word)} +${m.gain}${m.powers.length ? `<small>${m.powers.map((p) => `${POWERS[p.kind].name}!`).join(' ')}</small>` : ''}`, m.powers.length ? 2600 : 1700, `animation-duration:${m.powers.length ? 2.6 : 1.7}s;left:${Math.max(240, 30 + ((mid % n) + 0.5) * cell)}px;top:${Math.max(210, 20 + Math.floor(mid / n) * cell)}px;color:${col(m.who)}`);
     const kinds = m.powers.map((p) => p.kind);
     if (kinds.includes('bomb')) { snd.sfx('boom'); arena.classList.add('shake'); setTimeout(() => arena.classList.remove('shake'), 800); }
-    else snd.sfx(Object.keys(m.victims).length ? 'steal' : 'ding');
+    else if (kinds.includes('double') || kinds.includes('shield')) snd.sfx('go');
+    else snd.sfx(m.picked || Object.keys(m.victims).length ? 'steal' : 'ding');
     if (m.frozen) {
       snd.sfx('freeze');
       const r = document.querySelector(`.rank[data-id="${m.frozen}"]`);
@@ -331,13 +334,13 @@ function effect(m) {
   }
   if (m.kind === 'plow') {
     snd.sfx('plow'); shout('Snowplow!');
-    temp('plow', PLOW, 2400, `top:${40 + (m.top + m.rows / 2) * cell - 130}px`);
+    temp('plow', PLOW, 2400, `top:${20 + (m.top + m.rows / 2) * cell - 130}px`);
   }
 }
 
 function tools() {
   const t = $('#tools');
-  t.innerHTML = `${S.phase === 'lobby' ? Object.entries(THEMES).map(([k, v]) => `<button data-theme="${k}" aria-pressed="${S.settings.theme === k}">${v}</button>`).join('') : `${['play', 'vote'].includes(S.game?.stage) ? '<button data-a="skip">Skip ahead</button>' : ''}<button data-a="lobby">Back to lobby</button>`}<button data-a="mute">${muted ? 'Sound on' : 'Mute'}</button><button data-a="full">Full screen</button>`;
+  t.innerHTML = `${S.phase === 'lobby' ? Object.entries(THEMES).map(([k, v]) => `<button data-theme="${k}" aria-pressed="${S.settings.theme === k}">${v}</button>`).join('') : `${['play', 'vote'].includes(S.game?.stage) ? '<button data-a="skip">Skip</button>' : ''}<button data-a="lobby">Back to lobby</button>`}<button data-a="mute">${muted ? 'Sound on' : 'Mute'}</button><button data-a="full">Full screen</button>`;
 }
 $('#tools').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;

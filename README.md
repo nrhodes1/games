@@ -1,58 +1,49 @@
 # Merry Mayhem
 
-Party games for the family: the TV shows the action, phones are the controllers.
+Party games for the TV, with phones as controllers.
 
-- **Doodle Telephone** (3 to 10 players): write, draw, guess, draw, guess, then watch it all fall apart.
-- **Franken Family** (3 to 10 players): one person draws a head, the next a body, the next the legs, each seeing only a sliver of the part above. Then name it, bring it to life and vote.
-- **Word Brawl** (1 to 10 players): everyone plays words on one shared board at the same time. Every tile in your word turns your colour, even stolen ones.
+- **Doodle Telephone** (3-10 players): telephone, but with drawings.
+- **Franken Family** (3-10): one person draws the head, someone else the body, someone else the legs.
+- **Word War** (1-10): everyone plays words on the same board at the same time.
 
-## Party time
+## How to play
 
-Nothing to install:
+1. On the laptop, open <https://nrhodes1.github.io/games/tv.html> in Chrome and click Start.
+2. Scan the QR code with your phones.
+3. Whoever joins first picks the games.
 
-1. On the laptop, open **<https://nrhodes1.github.io/games/tv.html>** in Chrome, click **Start the party!**, then **Full screen**. Plug in HDMI or share the screen.
-2. Everyone scans the QR code.
-3. The first person to join is in charge and picks the game on their phone.
+Keep the TV tab open. The game runs inside it, so refreshing ends the current game (phones will rejoin on their own).
 
-The game runs inside that TV tab, so keep it open and in front. Refreshing it ends the current game, but everyone's phone rejoins the lobby.
+Move the mouse on the TV for themes, mute, skip and full screen. Click a player in the lobby to remove them.
 
-Move the mouse on the TV to switch between the three looks (Toy Town, North Pole Disco, Candy Kitchen), mute, skip a round or return to the lobby. Click a character in the lobby to remove that player. If a phone locks or refreshes, it goes back to its seat.
+Phones connect directly to the TV tab. PeerJS, a free public service, sets up the connection and relays it if needed.
 
-Phones connect straight to the TV tab. The free public PeerJS service introduces them (so it sees the party code and network addresses), and relays the traffic if a direct connection isn't possible.
+If a phone won't connect, try switching between wifi and mobile data.
 
-## Backup: run it from the laptop
+## Running it without the website
 
-Use this if the internet or the PeerJS service is down. You need [Node.js](https://nodejs.org) 20 or newer, and phones must be on the same wifi as the laptop.
+Needs [Node.js](https://nodejs.org) 20+, with the phones and laptop on the same wifi.
 
 ```
-npm install     # once, needs internet
+npm install
 npm start
 ```
 
-Then open <http://localhost:3000/tv>.
+Open <http://localhost:3000/tv>. If phones can't connect:
 
-## Try it on your own
+- Let Node through the laptop's firewall
+- Don't use guest wifi or a VPN
+- Set the address yourself: `PUBLIC_URL=http://192.168.1.20:3000 npm start`
+- Use another port: `PORT=3001 npm start`
 
-With the laptop version running, fill the room with pretend relatives (use the code on the TV):
+To add fake players for testing: `npm run bots -- ABCD 6` (use the code on the TV).
 
-```
-npm run bots -- ABCD 6
-```
+## Changing things
 
-## If phones can't connect
-
-On the web version, try switching the phone between wifi and mobile data. On the laptop version:
-
-- Allow Node through the laptop's firewall when it asks.
-- Guest wifi often stops devices from seeing each other. Use the main network, or a phone hotspot that the laptop and all the phones join.
-- Turn off any VPN on the laptop.
-- If the address on the TV looks wrong, set it: `PUBLIC_URL=http://192.168.1.20:3000 npm start`
-- If port 3000 is busy: `PORT=3001 npm start`
-
-## Making it yours
-
-- Prompt ideas: `docs/engine/prompts.js` (one per line; add family in-jokes)
+- Drawing prompts: `docs/engine/prompts.js`
 - Timers: `SPEEDS` in `docs/engine/telephone.js` and `docs/engine/franken.js`
-- Characters: `docs/shared.js`. Backdrops: `docs/scenes.js`
+- Power squares and letter values: `docs/engine/letters.js`
+- Characters: `docs/shared.js`
+- Backgrounds: `docs/scenes.js`
 
-`npm test` runs the rules tests.
+Tests: `npm test`
