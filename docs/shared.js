@@ -7,13 +7,15 @@ export const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private tab */ } },
 };
 
-// Socket that keeps reconnecting: phones drop off whenever they lock.
-export function connect({ hello, onMessage, onStatus }) {
+// Connection that keeps reconnecting: phones drop off whenever they lock.
+// `makeSocket(hello)` returns something WebSocket-shaped (see transport.js).
+export function connect({ makeSocket, hello, onMessage, onStatus }) {
   let ws, tries = 0, dead = false, timer, lastHeard = 0;
   const open = () => {
     clearTimeout(timer);
     if (dead) return;
-    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+    ws = makeSocket(hello());
+    if (!ws) return; // nothing to connect to yet; join() tries again
     const mine = ws;
     ws.onopen = () => {
       tries = 0; lastHeard = Date.now(); onStatus?.(true);
@@ -37,7 +39,10 @@ export function connect({ hello, onMessage, onStatus }) {
     if (!document.hidden && !dead && ws?.readyState !== 1 && ws?.readyState !== 0) open();
   });
   open();
-  return { send };
+  return {
+    send,
+    join: (m) => { if (!send(m) && ws?.readyState !== 0) { tries = 0; open(); } },
+  };
 }
 
 /* ---------- drawings ---------- */

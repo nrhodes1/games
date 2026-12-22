@@ -1,4 +1,5 @@
 import { connect, critter, h, $, COLORS, CRITTERS, GAMES, ICON, store, drawPad, paint, paintMonster, PART_H } from './shared.js';
+import { phoneSocket, hasServer } from './transport.js';
 
 const app = $('#app');
 const urlCode = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
@@ -9,6 +10,7 @@ let gallery = null, voted = null;
 let ui = {}; // state of the screen that's showing
 
 const net = connect({
+  makeSocket: phoneSocket,
   hello: () => joining || (seat.token ? { t: 'join', code: seat.code, token: seat.token, name: seat.name, avatar } : null),
   onStatus(on, why) {
     if (why === 'replaced') { $('#offmsg').textContent = 'This player is open in another tab.'; $('#offline h2').textContent = 'Moved!'; }
@@ -19,7 +21,7 @@ const net = connect({
     if (m.t === 'error' || m.t === 'kicked') {
       const quiet = !joining && m.error;
       joining = null; seat = {}; store.set('seat', seat); S = null; key = '';
-      error = quiet ? '' : m.error === 'noroom' ? "Can't find that party. Check the code on the TV." : m.error === 'needname' ? 'Pop your name in first' : m.error || 'You were removed. Join again?';
+      error = quiet ? '' : m.error === 'offline' ? "Can't get online. Check your connection and try again." : m.error === 'noroom' ? "Can't find that party. Check the code on the TV." : m.error === 'needname' ? 'Pop your name in first' : m.error || 'You were removed. Join again?';
       showJoin();
     }
     if (m.t === 'state') { S = m; render(); }
@@ -46,7 +48,7 @@ function showJoin() {
 <input id="name" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off" value="${h(name)}">
 ${urlCode ? `<input id="code" type="hidden" value="${h(code)}">` : `<input id="code" maxlength="4" placeholder="Code on the TV" aria-label="Party code" autocomplete="off" autocapitalize="characters" value="${h(code)}">`}
 <h2>Who are you?</h2><div class="picker">${CRITTERS.map((n, i) => `<button data-k="${i}" aria-label="${n}" aria-pressed="${avatar.kind === i}">${critter({ kind: i }, i % 10)}</button>`).join('')}</div>
-<button class="btn" id="doodle" style="width:100%">${avatar.face ? 'Change my drawn face' : 'Draw my own face'}</button>${avatar.face ? '<button class="btn" id="noface" style="width:100%">Use the normal face</button>' : ''}<button class="btn go" id="join">Join the party!</button>`;
+<button class="btn" id="doodle" style="width:100%">${avatar.face ? 'Change my drawn face' : 'Draw my own face'}</button>${avatar.face ? '<button class="btn" id="noface" style="width:100%">Use the normal face</button>' : ''}<button class="btn go" id="join">Join the party!</button>${urlCode ? '' : `<a class="tvlink" href="${hasServer ? 'tv' : 'tv.html'}">Is this the big screen? Start a party here</a>`}`;
   const keep = () => { store.set('avatar', avatar); showJoin(); };
   app.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { avatar.kind = Number(b.dataset.k); store.set('avatar', avatar); app.querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', x === b)); }; });
   $('#doodle').onclick = () => { const n = $('#name').value, c = $('#code').value; store.set('name', n); faceEditor(() => { store.set('avatar', avatar); showJoin(); if (!urlCode) $('#code').value = c; }); };
@@ -56,7 +58,8 @@ ${urlCode ? `<input id="code" type="hidden" value="${h(code)}">` : `<input id="c
     if (!n) { error = 'Pop your name in first'; showJoin(); $('#name').focus(); return; }
     store.set('name', n); error = '';
     joining = { t: 'join', code: $('#code').value.trim().toUpperCase(), name: n, avatar };
-    if (!net.send(joining)) toast('Connecting...');
+    $('#join').disabled = true; $('#join').textContent = 'Joining...';
+    net.join(joining);
   };
 }
 function faceEditor(done) {
@@ -301,4 +304,8 @@ setInterval(() => {
   if (t) t.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   if (!ms && ui.submit) { const f = ui.submit; ui.submit = null; f(); } // time's up: send what we've got
 }, 200);
+$('#leave').onclick = () => { store.set('seat', {}); location.reload(); };
+// Keeps the phone awake while playing (browsers only allow this on https).
+const stayAwake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); };
+document.addEventListener('visibilitychange', stayAwake); document.addEventListener('pointerdown', stayAwake, { once: true });
 if (!seat.token) showJoin(); else app.innerHTML = '<div class="grow"><h1>Finding the party...</h1></div>';

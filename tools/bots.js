@@ -1,8 +1,10 @@
 // Pretend family members, so you can try the games on your own.
 //   npm run bots -- CODE [how many] [http://localhost:3000]
 import WebSocket from 'ws';
-import { DICT } from '../server/brawl.js';
-import { stockPart } from '../server/franken.js';
+import { readFileSync } from 'node:fs';
+import { DICT, loadWords } from '../docs/engine/brawl.js';
+import { stockPart } from '../docs/engine/franken.js';
+loadWords(readFileSync(new URL('../docs/engine/words.txt', import.meta.url), 'utf8'));
 const [code, count = '6', base = 'http://localhost:3000'] = process.argv.slice(2);
 if (!code) { console.log('Usage: npm run bots -- CODE [how many] [url]'); process.exit(1); }
 const NAMES = ['Nana', 'Grandpa', 'Auntie Jo', 'Uncle Bob', 'Mum', 'Cousin Max', 'Dad', 'Baby Sue', 'Gran'];

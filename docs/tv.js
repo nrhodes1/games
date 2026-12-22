@@ -1,16 +1,23 @@
 import { connect, critter, h, $, COLORS, ICON, GAMES, paint, replay, paintMonster, replayMonster } from './shared.js';
 import { setScene, THEMES } from './scenes.js';
 import * as snd from './sound.js';
+import { tvSocket } from './transport.js';
+import { toString as qrSvg } from './vendor/qrcode.js';
 
 const screen = $('#screen'), floatEl = $('#float');
-let S = null, join = null, key = '', endAt = 0, startAt = 0, gallery = null, muted = false, lastTick = 0, spoken = '';
+let S = null, join = null, key = '', endAt = 0, startAt = 0, gallery = null, trouble = '', muted = false, lastTick = 0, spoken = '';
 const mem = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 
 const net = connect({
+  makeSocket: tvSocket,
   hello: () => ({ t: 'host', code: mem('code'), key: mem('key'), origin: location.origin }),
   onMessage(m) {
     if (m.t === 'hosting') { mem('code', m.code); mem('key', m.key); }
-    if (m.t === 'join') { join = m; if (S) { key = ''; render(); } }
+    if (m.t === 'join') {
+      join = m;
+      qrSvg(m.url, { type: 'svg', margin: 1, color: { dark: '#2b1650', light: '#ffffff' } }).then((svg) => { m.qr = svg; if (S) { key = ''; render(); } });
+    }
+    if (m.t === 'trouble') { trouble = m.text; if (S) render(); }
     if (m.t === 'state') { S = m; render(); }
     if (m.t === 'gallery') { gallery = m; key = ''; render(); }
     if (m.t === 'fx') effect(m);
@@ -65,7 +72,7 @@ const SCREENS = {
     },
     update() {
       const on = S.players.filter((p) => p.on).length;
-      $('.hintbar').textContent = !on ? 'Grab your phone and jump in!' : on < 3 ? `${3 - on} more to play everything. Tap your character to jump!` : `${who(S.vip).name} picks the game on their phone`;
+      $('.hintbar').textContent = trouble || (!on ? 'Grab your phone and jump in!' : on < 3 ? `${3 - on} more to play everything. Tap your character to jump!` : `${who(S.vip).name} picks the game on their phone`);
       screen.querySelectorAll('[data-pick]').forEach((b) => { b.disabled = on < GAMES[b.dataset.pick].min; });
       crowd($('.crowd'), S.players.map((p) => p.id));
     },

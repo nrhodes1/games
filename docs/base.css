@@ -1,7 +1,7 @@
-@font-face { font-family: Bagel; src: url(/fonts/bagel-fat-one.woff2); font-display: swap; }
-@font-face { font-family: Chango; src: url(/fonts/chango.woff2); font-display: swap; }
-@font-face { font-family: Shrik; src: url(/fonts/shrikhand.woff2); font-display: swap; }
-@font-face { font-family: Baloo; src: url(/fonts/baloo-2.woff2); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: Bagel; src: url(fonts/bagel-fat-one.woff2); font-display: swap; }
+@font-face { font-family: Chango; src: url(fonts/chango.woff2); font-display: swap; }
+@font-face { font-family: Shrik; src: url(fonts/shrikhand.woff2); font-display: swap; }
+@font-face { font-family: Baloo; src: url(fonts/baloo-2.woff2); font-weight: 400 800; font-display: swap; }
 :root { --ink: #2b1650; --paper: #fff; --a: #ff6f61; --b: #ffd02e; --c: #5bd66b; --d: #4fb3ff; --bg: #7fd4ff; --bg2: #ffe9c9; --display: Bagel; --wash: #fff; --go: #5bd66b; }
 body[data-theme=disco] { --a: #ff66c0; --b: #ffd02e; --c: #2fd6c8; --d: #a995ff; --bg: #5b1f9e; --bg2: #d63fa4; --display: Shrik; --wash: #fff4fc; --go: #2fd6c8; }
 body[data-theme=candy] { --a: #ff6b98; --b: #ffc62e; --c: #4fd8b8; --d: #bd8fff; --bg: #ff9ccb; --bg2: #ffd8ec; --display: Chango; --wash: #fffaf0; --go: #4fd8b8; }

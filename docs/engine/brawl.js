@@ -1,8 +1,8 @@
 // Word Brawl: everyone plays crossword words on one shared board at once.
 // Every tile in a word you make turns your colour, including other people's.
-import { createRequire } from 'node:module';
-const WORDS = createRequire(import.meta.url)('an-array-of-english-words');
-export const DICT = new Set(WORDS);
+// The word list is loaded by whoever runs the engine (Node or the TV's browser).
+export const DICT = new Set();
+export function loadWords(text) { for (const w of text.split('\n')) if (w) DICT.add(w.trim()); }
 
 const WEIGHTS = { A: 9, B: 2, C: 3, D: 4, E: 12, F: 2, G: 3, H: 3, I: 8, J: 1, K: 2, L: 4, M: 3, N: 6, O: 8, P: 3, R: 6, S: 6, T: 7, U: 4, V: 1, W: 2, X: 1, Y: 2, Z: 1 };
 const BAG = Object.entries(WEIGHTS).flatMap(([l, n]) => Array(n).fill(l)); // no Q: it only causes tears

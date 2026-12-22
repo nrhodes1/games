@@ -1,16 +1,15 @@
-import { randomBytes } from 'node:crypto';
 import { Telephone } from './telephone.js';
 import { Brawl } from './brawl.js';
 import { Franken } from './franken.js';
 import { PROMPTS } from './prompts.js';
-import { cleanStrokes, cleanText } from './util.js';
+import { cleanStrokes, cleanText, randomId } from './util.js';
 
 const GAMES = { telephone: Telephone, franken: Franken, brawl: Brawl };
 const THEMES = ['toytown', 'disco', 'candy'];
 const COLORS = 10;
 const CRITTERS = 12;
 export const MAX_PLAYERS = 10;
-const key = () => randomBytes(12).toString('hex');
+const key = () => randomId(12);
 
 export class Room {
   constructor(code) {

@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Telephone, stepType } from '../server/telephone.js';
-import { Brawl } from '../server/brawl.js';
-import { Room } from '../server/room.js';
-import { cleanStrokes } from '../server/util.js';
+import { Telephone, stepType } from '../docs/engine/telephone.js';
+import { readFileSync } from 'node:fs';
+import { Brawl, loadWords } from '../docs/engine/brawl.js';
+import { Room } from '../docs/engine/room.js';
+import { cleanStrokes } from '../docs/engine/util.js';
+
+loadWords(readFileSync(new URL('../docs/engine/words.txt', import.meta.url), 'utf8'));
 
 function party(n) {
   const room = new Room('TEST');

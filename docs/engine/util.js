@@ -1,6 +1,14 @@
 export const cleanText = (s, max) =>
   String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
+// Works in Node and in browsers, including plain http pages.
+export const randomId = (bytes) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+export function newCode() {
+  const L = 'BCDFGHJKLMNPRSTVWXZ'; // no vowels, so no accidental words in front of the in-laws
+  return Array.from({ length: 4 }, () => L[Math.floor(Math.random() * L.length)]).join('');
+}
+
 const HEX = /^#[0-9a-f]{6}$/i;
 
 // Strokes are [{c:'#rrggbb', w:width, p:[x,y,x,y...]}] on a 1000x1000 canvas.

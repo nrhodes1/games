@@ -4,12 +4,14 @@ import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import QRCode from 'qrcode';
-import { Room } from './room.js';
+import { Room } from '../docs/engine/room.js';
+import { loadWords } from '../docs/engine/brawl.js';
+import { newCode } from '../docs/engine/util.js';
 
 const PORT = Number(process.env.PORT) || 3000;
-const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
+loadWords(await readFile(path.join(PUBLIC, 'engine', 'words.txt'), 'utf8'));
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 const rooms = new Map();
 
 // The address phones on the same wifi can reach. Skips VPN / Docker style adapters.
@@ -35,7 +37,9 @@ const server = http.createServer(async (req, res) => {
     if (p === '/tv') p = '/tv.html';
     const file = path.normalize(path.join(PUBLIC, p));
     if (!file.startsWith(PUBLIC + path.sep)) throw new Error('outside');
-    const body = await readFile(file);
+    let body = await readFile(file);
+    // Tells the page to use this server's socket rather than browser-to-browser.
+    if (file.endsWith('.html')) body = String(body).replace('<html ', '<html data-server ');
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': file.endsWith('.woff2') ? 'max-age=86400' : 'no-cache' });
     res.end(body);
   } catch {
@@ -44,15 +48,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-function newCode() {
-  const L = 'BCDFGHJKLMNPRSTVWXZ'; // no vowels, so no accidental words in front of the in-laws
-  let c;
-  do c = Array.from({ length: 4 }, () => L[Math.floor(Math.random() * L.length)]).join('');
-  while (rooms.has(c));
-  return c;
-}
-
-async function joinInfo(origin, code) {
+function joinInfo(origin, code) {
   let base = process.env.PUBLIC_URL;
   if (!base) {
     let u;
@@ -62,8 +58,7 @@ async function joinInfo(origin, code) {
   }
   base = base.replace(/\/$/, '');
   const url = `${base}/?c=${code}`;
-  const qr = await QRCode.toString(url, { type: 'svg', margin: 1, color: { dark: '#2b1650', light: '#ffffff' } });
-  return { t: 'join', base: base.replace(/^https?:\/\//, ''), url, qr };
+  return { t: 'join', base: base.replace(/^https?:\/\//, ''), url };
 }
 
 const wss = new WebSocketServer({ server, maxPayload: 512 * 1024 });
@@ -83,14 +78,16 @@ wss.on('connection', (ws) => {
         let room = rooms.get(m.code);
         if (!room || room.hostKey !== m.key) {
           if (rooms.size >= 200) return;
-          room = new Room(newCode());
+          let code;
+          do code = newCode(); while (rooms.has(code));
+          room = new Room(code);
           rooms.set(room.code, room);
         }
         ws.room = room;
         ws.isTv = true;
         room.tvs.add(ws);
         ws.send(JSON.stringify({ t: 'hosting', code: room.code, key: room.hostKey }));
-        ws.send(JSON.stringify(await joinInfo(m.origin, room.code)));
+        ws.send(JSON.stringify(joinInfo(m.origin, room.code)));
         ws.send(JSON.stringify(room.view(null)));
         return;
       }

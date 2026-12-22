@@ -1,8 +1,7 @@
 // Franken Family: head -> body -> legs, each drawn by someone who only sees a
 // sliver of the part above. A fourth person names the result, then everyone votes.
-import { randomBytes } from 'node:crypto';
 import { Rounds, REACTIONS, pick } from './rounds.js';
-import { cleanStrokes, cleanText } from './util.js';
+import { cleanStrokes, cleanText, randomId } from './util.js';
 
 const SPEEDS = { chill: { part: 120, name: 60, vote: 60 }, normal: { part: 75, name: 40, vote: 40 }, speedy: { part: 45, name: 25, vote: 25 } };
 const PARTS = 3;
@@ -25,7 +24,7 @@ export class Franken extends Rounds {
 
   constructor(room) {
     super(room);
-    this.id = randomBytes(4).toString('hex');
+    this.id = randomId(4);
     this.steps = PARTS + 1;
     this.votes = new Map(); // voter -> book index
     this.nextStep();
