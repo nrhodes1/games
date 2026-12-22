@@ -1,5 +1,5 @@
-// The three looks. Each returns a full 1920x1080 animated backdrop.
-export const THEMES = { toytown: 'Toy Town', disco: 'North Pole Disco', candy: 'Candy Kitchen' };
+// The looks. Three are 1920x1080 SVG backdrops; The Big Yawn is 3D and lives in yawn.js.
+export const THEMES = { toytown: 'Toy Town', disco: 'North Pole Disco', candy: 'Candy Kitchen', yawn: 'The Big Yawn' };
 const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
 const r = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return x - Math.floor(x); }; // stable "random"
 const K = 'stroke="#2b1650" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"';
@@ -50,9 +50,20 @@ ${cane(430, -1)}${cane(1490, 1)}
 <path d="M0 880q160-80 320 0t320 0 320 0 320 0 320 0 320 0v200H0z" fill="#8ff0d0" ${K}/><g class="parade" transform="translate(0 0)"><g class="parade-in" >${`<g transform="translate(0 960)">${many(14, ginger)}</g>`}</g></g>
 <path d="M0 985q120-50 240 0t240 0 240 0 240 0 240 0 240 0 240 0 240 0v100H0z" fill="#fff6e0" ${K}/>${many(40, (i) => `<rect x="${r(i, 1) * 1900}" y="${1020 + r(i, 2) * 50}" width="26" height="9" rx="5" fill="${['#ff4f7b', '#35c9b5', '#ffc62e', '#a46bff'][i % 4]}" transform="rotate(${r(i, 3) * 180} ${r(i, 1) * 1900} ${1020 + r(i, 2) * 50})"/>`)}`) + falling(40, 'sprinkles', (i) => `background:${['#ff4f7b', '#35c9b5', '#ffc62e', '#a46bff', '#fff'][i % 5]}`);
 }
-const BUILD = { toytown, disco, candy };
-export function setScene(el, theme) {
-  if (document.body.dataset.theme === theme && el.firstChild) return;
+const BUILD = { toytown, disco, candy, yawn: () => '' };
+let room = null, wanted = 0; // the 3D room, while it's showing
+export const yawn = { kick: (k) => room?.kick(k), mood: (m) => room?.mood(m) };
+export function setScene(el, theme, onBreath) {
+  if (document.body.dataset.theme === theme) return;
   document.body.dataset.theme = theme;
+  document.title = theme === 'yawn' ? 'Mayhem' : 'Merry Mayhem';
+  room?.stop(); room = null;
   el.innerHTML = BUILD[theme]();
+  const mine = ++wanted;
+  if (theme !== 'yawn') return;
+  // Without working 3D the still picture in the CSS stays up instead.
+  const giveUp = () => { room?.stop(); room = null; onBreath?.(0, 0); };
+  import('./yawn.js').then((m) => {
+    if (mine === wanted) room = m.startYawn(el, { onBreath, onGiveUp: giveUp, keep: new URLSearchParams(location.search).has('keep3d') });
+  }).catch((e) => { console.warn('No 3D here, using a picture', e); el.innerHTML = ''; });
 }

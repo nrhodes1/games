@@ -1,5 +1,8 @@
 // Bits used by both the TV and the phones.
-export const COLORS = ['#ff6f61', '#4fb3ff', '#ffd02e', '#5bd66b', '#b893ff', '#ff9d2e', '#ff8fcf', '#2fd6c8', '#d3a06f', '#b9c4d6'];
+const BRIGHT = ['#ff6f61', '#4fb3ff', '#ffd02e', '#5bd66b', '#b893ff', '#ff9d2e', '#ff8fcf', '#2fd6c8', '#d3a06f', '#b9c4d6'];
+const DEEP = ['#d4503c', '#5f8fd0', '#e3a536', '#86a83f', '#a873b0', '#e0762c', '#e08a96', '#3fa39a', '#ab7547', '#c9bf9c'];
+export const COLORS = [...BRIGHT]; // player colours; the theme decides which set
+export const setColors = (theme) => COLORS.splice(0, COLORS.length, ...(theme === 'yawn' ? DEEP : BRIGHT));
 import { VALUES } from './engine/letters.js';
 export const tile = (l) => `${l}<small>${VALUES[l]}</small>`;
 export const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -154,6 +157,7 @@ export function critter(avatar, color, cls = '') {
   return `<svg class="critter ${cls}" viewBox="0 -4 140 160" aria-hidden="true"><ellipse cx="70" cy="149" rx="40" ry="6" fill="#2b1650" opacity=".18"/><g class="bob">
 ${arm('l', 'M22 94Q4 96 6 76')}${arm('r', 'M118 94q18 2 16-18')}
 <g fill="${col}" ${O}><ellipse cx="50" cy="142" rx="15" ry="9"/><ellipse cx="90" cy="142" rx="15" ry="9"/><rect x="12" y="20" width="116" height="116" rx="26"/></g>
+<g class="shade" fill="none" stroke-linecap="round"><path d="M22 58V42q0-13 13-13h52" stroke="#fff4d0" stroke-width="5" opacity=".75"/><path d="M122 62v48q0 20-20 20H42" stroke="#1c0a06" stroke-width="7" opacity=".28"/></g>
 <rect x="21" y="29" width="98" height="98" rx="18" fill="#fff" stroke="#2b1650" stroke-width="3"/><svg x="22" y="30" width="96" height="96" viewBox="0 0 1000 1000">${strokesSvg(avatar?.face || [])}</svg></g></svg>`;
 }
 // Avatars go out with every update, so drop points too close together to notice.

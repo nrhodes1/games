@@ -11,6 +11,7 @@ const BAG = Object.entries(WEIGHTS).flatMap(([l, n]) => Array(n).fill(l)); // no
 const isVowel = (l) => 'AEIOU'.includes(l);
 const RACK = 7;
 const SEEDS = ['JOLLY', 'MERRY', 'SANTA', 'TINSEL', 'CAROL', 'SNOW', 'GIFT', 'ELVES', 'COOKIE', 'SLEIGH', 'TURKEY', 'STAR'];
+const ODD_SEEDS = ['MOUTH', 'YAWN', 'LAMP', 'SOFA', 'CACTUS', 'CLOCK', 'MOON', 'TOOTH', 'NOSE', 'CARPET', 'WOBBLE', 'BURP'];
 const COUNTDOWN = 4000;
 const FREEZE = 7000;
 const SWAP_COOLDOWN = 6000;
@@ -26,6 +27,7 @@ export class Brawl {
 
   constructor(room) {
     this.room = room;
+    this.seeds = room.xmas ? SEEDS : ODD_SEEDS;
     this.order = [];
     this.stats = new Map();
     this.tileId = 0;
@@ -71,7 +73,7 @@ export class Brawl {
     // Spread neutral words out so nobody has to queue for the middle.
     const n = this.size;
     const rows = n >= 21 ? [2, 7, 13, 18] : [2, Math.floor(n / 2), n - 3];
-    const words = [...SEEDS].sort(() => Math.random() - 0.5);
+    const words = [...this.seeds].sort(() => Math.random() - 0.5);
     rows.forEach((y, i) => {
       const w = words[i];
       const lanes = [Math.floor((n - w.length) / 2), 2, n - w.length - 2];
@@ -237,7 +239,7 @@ export class Brawl {
       if (o) this.stats.get(o).banked += VALUES[this.board[i].l];
       this.board[i] = null;
     }
-    const w = SEEDS[rnd(SEEDS.length)];
+    const w = this.seeds[rnd(this.seeds.length)];
     this.putNeutral(w, Math.floor((n - w.length) / 2), top + Math.floor(PLOW_ROWS / 2));
     this.scatterPower(4);
     this.room.fx({ kind: 'plow', top, rows: PLOW_ROWS });

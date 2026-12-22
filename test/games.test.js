@@ -186,3 +186,13 @@ test('nobody gets in without drawing themselves', () => {
   assert.match(room.join(ws(), { name: 'Blank', avatar: { face: [] } }).error, /Draw/);
   assert.equal(room.players.length, 1);
 });
+
+test('The Big Yawn theme keeps Christmas out of the prompts and the board', () => {
+  const room = party(3);
+  room.changeSettings({ theme: 'yawn' });
+  assert.equal(room.settings.theme, 'yawn');
+  for (let i = 0; i < 500; i++) assert.doesNotMatch(room.randomPrompt(), /santa|christmas|elf|elves|snow|reindeer|present/i);
+  room.pickGame('brawl'); room.start();
+  assert.ok(room.game.seeds.includes('MOUTH') && !room.game.seeds.includes('SANTA'));
+  room.toLobby();
+});

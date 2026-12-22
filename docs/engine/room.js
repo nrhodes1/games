@@ -1,11 +1,11 @@
 import { Telephone } from './telephone.js';
 import { Brawl } from './brawl.js';
 import { Franken } from './franken.js';
-import { PROMPTS } from './prompts.js';
+import { promptsFor } from './prompts.js';
 import { cleanStrokes, cleanText, randomId } from './util.js';
 
 const GAMES = { telephone: Telephone, franken: Franken, brawl: Brawl };
-const THEMES = ['toytown', 'disco', 'candy'];
+const THEMES = ['toytown', 'disco', 'candy', 'yawn'];
 const COLORS = 10;
 export const MAX_PLAYERS = 10;
 const key = () => randomId(12);
@@ -27,7 +27,8 @@ export class Room {
   activePlayers() { return this.players.filter((p) => p.ws); }
   vip() { return this.players.find((p) => p.ws) || null; }
   isVip(p) { return this.vip() === p; }
-  randomPrompt() { return PROMPTS[Math.floor(Math.random() * PROMPTS.length)]; }
+  get xmas() { return this.settings.theme !== 'yawn'; }
+  randomPrompt() { const p = promptsFor(this.xmas); return p[Math.floor(Math.random() * p.length)]; }
 
   cleanAvatar(a) { return { face: cleanStrokes(a?.face, 6000) }; }
 

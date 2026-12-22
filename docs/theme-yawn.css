@@ -1,0 +1,66 @@
+/* The Big Yawn: lamplit 1970s living room, chunky moulded furniture. Loaded by the TV and the phones. */
+@font-face { font-family: Caprasimo; src: url(fonts/caprasimo.woff2); font-display: swap; }
+body[data-theme=yawn] { --ink: #1c0a06; --a: #d4503c; --b: #e3a536; --c: #7f9f3f; --d: #3fa39a; --bg: #14201a; --bg2: #2a0f0a; --display: Caprasimo; --wash: #f2dfb4; --go: #8fae45; --glow: rgba(255,214,140,.55); --lift: inset 0 3px 1px rgba(255,246,214,.75), inset 0 -9px 12px rgba(74,24,8,.38), 0 3px 0 #5a2413, 0 8px 0 #3a150b, 0 24px 26px rgba(0,0,0,.6); }
+body[data-theme=yawn] #scene { background: #0c0705 url(img/room.jpg) center/cover; }
+.yawn-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* darker edges so the middle of the room glows */
+body[data-theme=yawn] #scene::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 58%, transparent 45%, rgba(8,3,2,.72)); }
+body[data-theme=yawn] .panel { border: 0; background: radial-gradient(120% 130% at 30% 0, #fbecc6, #eed6a2 60%, #d3ae70); box-shadow: var(--lift); }
+/* moulded plastic: the colour stays, light and shade go on top */
+body[data-theme=yawn] :is(.card, .rank, .place .block, .step b, .code, .plate small, .mon i, .game, .btn.go, #begin) { border: 0; background-image: linear-gradient(170deg, rgba(255,244,205,.5), rgba(255,244,205,0) 38%, rgba(60,14,0,.34)); box-shadow: var(--lift); }
+body[data-theme=yawn] :is(.tag, .mon b, .reactfly small, #tools button, #gate p) { background-color: #f6e6c0; border-color: var(--ink); }
+body[data-theme=yawn] :is(.paper, .slab, .mon canvas, .qr) { box-shadow: 0 0 0 14px #7b3f1c, 0 0 0 17px #2c1007, inset 0 0 0 2px #2c1007, 0 34px 34px 8px rgba(0,0,0,.6); outline: 0; border-color: #2c1007; }
+body[data-theme=yawn] .bubble { background: radial-gradient(120% 130% at 30% 0, #fff3d2, #eed6a2 70%, #d3ae70); border: 0; box-shadow: var(--lift); } body[data-theme=yawn] .bubble::after { border-top-color: #4a1c0e; }
+body[data-theme=yawn] .mon canvas { box-shadow: 0 0 0 8px #7b3f1c, 0 0 0 10px #2c1007, 0 20px 20px 4px rgba(0,0,0,.6); }
+body[data-theme=yawn] .mini { color: #ffe2a0; text-shadow: 0 2px 5px #000; font-weight: 800; } body[data-theme=yawn] .mini .paper { color: var(--ink); text-shadow: none; box-shadow: 0 0 0 7px #7b3f1c, 0 16px 18px rgba(0,0,0,.6); }
+/* carved wooden letters, lit from below */
+body[data-theme=yawn] .big { -webkit-text-stroke: 0; color: #ffe2a0; filter: none; text-shadow: 0 1px 0 #e6a94f, 0 3px 0 #c5762c, 0 5px 0 #a2521f, 0 7px 0 #823a17, 0 9px 0 #632911, 0 11px 0 #481b0c, 0 13px 0 #2f1007, 0 20px 16px rgba(0,0,0,.75), 0 0 60px rgba(255,140,40,.35); }
+body[data-theme=yawn] .shut b, body[data-theme=yawn] .plus { -webkit-text-stroke-color: #1c0a06; }
+body[data-theme=yawn] .hero, body[data-theme=yawn] .card svg { filter: drop-shadow(0 10px 7px rgba(30,8,0,.5)); }
+body[data-theme=yawn] .critter { filter: drop-shadow(0 9px 6px rgba(0,0,0,.55)); }
+.critter .shade { display: none; } body[data-theme=yawn] .critter .shade { display: inline; }
+/* repaint the shared artwork in this room's colours (players' own drawings are polylines, so they're left alone) */
+body[data-theme=yawn] svg :not(polyline)[stroke="#2b1650"], body[data-theme=yawn] svg [stroke="#2b1650"] :not([stroke]):not(polyline) { stroke: #1c0a06; }
+body[data-theme=yawn] svg :not(polyline)[fill="#2b1650"] { fill: #1c0a06; } body[data-theme=yawn] svg [fill="#4a3478"] { fill: #3b1d14; }
+body[data-theme=yawn] svg [fill="#4fb3ff"], body[data-theme=yawn] svg [fill="#8fd4ff"] { fill: #3fa39a; } body[data-theme=yawn] svg [fill="#ffd02e"] { fill: #e3a536; }
+body[data-theme=yawn] svg [fill="#5bd66b"] { fill: #8fae45; } body[data-theme=yawn] svg [fill="#ff6f61"] { fill: #d4503c; } body[data-theme=yawn] svg :not(polyline)[stroke="#ff6f61"] { stroke: #d4503c; } body[data-theme=yawn] svg [fill="#c8f1ff"] { fill: #a9d6cc; }
+
+/* ---------- TV layout: leave the mouth room to breathe ---------- */
+body[data-theme=yawn] .logo { font-size: 178px; gap: 10px; } body[data-theme=yawn] .lobby .logo { top: 22px; }
+body[data-theme=yawn] .logo span:nth-child(4n+1) { color: #ff8a62 } body[data-theme=yawn] .logo span:nth-child(4n+2) { color: #ffd062 } body[data-theme=yawn] .logo span:nth-child(4n+3) { color: #b7d068 } body[data-theme=yawn] .logo span:nth-child(4n) { color: #72cfc0 }
+body[data-theme=yawn] .logo span { animation: lollop 4.5s ease-in-out infinite alternate; } @keyframes lollop { from { transform: perspective(700px) rotateY(-26deg) rotateZ(-5deg) translateY(8px) } to { transform: perspective(700px) rotateY(26deg) rotateZ(5deg) translateY(-8px) } }
+body[data-theme=yawn] .joinbox { top: 246px; height: 340px; left: 70px; width: 690px; animation: none; transform: perspective(1500px) rotateY(9deg) rotateX(3deg); } body[data-theme=yawn] .joinbox .qr { width: 280px; box-shadow: 0 0 0 7px #7b3f1c, 0 8px 10px rgba(0,0,0,.4); border: 0; border-radius: 8px; }
+body[data-theme=yawn] .joinbox h2 { font-size: 45px; } body[data-theme=yawn] .joinbox .code { font-size: 78px; }
+body[data-theme=yawn] .cards { top: 246px; right: 70px; } body[data-theme=yawn] .card { height: 340px; width: 316px; padding-top: 12px; animation: none; } body[data-theme=yawn] .card h3 { font-size: 36px; }
+body[data-theme=yawn] .card:nth-child(1) { transform: perspective(1200px) rotateY(-4deg) rotateX(4deg); } body[data-theme=yawn] .card:nth-child(2) { transform: perspective(1200px) rotateY(-9deg) rotateX(4deg); } body[data-theme=yawn] .card:nth-child(3) { transform: perspective(1200px) rotateY(-14deg) rotateX(4deg); }
+body[data-theme=yawn] .lobby .hintbar { top: 616px; }
+/* players stand either side of the mouth */
+body[data-theme=yawn] :is(.lobby, .play) .crowd { left: 24px; right: 24px; bottom: 40px; gap: 6px; } body[data-theme=yawn] :is(.lobby, .play) .pal { width: 150px; flex: 0 1 150px; min-width: 0; } body[data-theme=yawn] :is(.lobby, .play) .pal.edge { margin-right: 820px; }
+body[data-theme=yawn] .pal .tag { max-width: 100%; font-size: 22px; padding: 0 8px; }
+body[data-theme=yawn] .play .center { padding-top: 50px; gap: 20px; } body[data-theme=yawn] .play h1 { font-size: 136px; }
+body[data-theme=yawn] .clock { border: 0; background: radial-gradient(circle at 35% 25%, rgba(255,246,214,.55), transparent 45%), conic-gradient(var(--a) calc(var(--t,1) * 360deg), #6a2c17 0); box-shadow: var(--lift); } body[data-theme=yawn] .clock::before { border: 0; box-shadow: inset 0 8px 12px rgba(74,24,8,.5); }
+body[data-theme=yawn] .arena { background: #2c1007; box-shadow: 0 0 0 12px #7b3f1c, 0 0 0 15px #2c1007, 0 26px 30px 10px rgba(0,0,0,.6); border-radius: 14px; }
+body[data-theme=yawn] .cell { background: #e6cf9c; } body[data-theme=yawn] .cell.tilex { box-shadow: inset 0 3px 1px rgba(255,248,220,.7), inset 0 -7px 5px rgba(60,16,0,.35), 0 3px 4px rgba(0,0,0,.45); }
+body[data-theme=yawn] .rank.iced::after { background: rgba(169,214,204,.9); }
+body[data-theme=yawn] .award { background: radial-gradient(120% 130% at 30% 0, #fbecc6, #eed6a2 60%, #d3ae70) !important; }
+body[data-theme=yawn] .shut { background: repeating-linear-gradient(90deg, #7a1a12 0 20px, #a92a1c 34px, #5a100b 60px); border-color: #2c1007; } /* velvet curtains */
+body[data-theme=yawn] #gate { background: rgba(12,4,2,.45); } body[data-theme=yawn] .conf { border-color: #1c0a06; }
+.gobble { position: absolute; left: 0; width: 460px; animation: gobble 2.6s linear forwards; } .gobble .jaw { animation: jaw .2s ease-in-out infinite alternate; } .gobble .jaw.low { animation-name: jawlow; }
+@keyframes gobble { from { transform: translateX(-470px) } to { transform: translateX(1960px) } } @keyframes jaw { from { transform: translateY(26px) } to { transform: translateY(-8px) } } @keyframes jawlow { from { transform: translateY(-26px) } to { transform: translateY(12px) } }
+
+/* ---------- phones ---------- */
+body.phone[data-theme=yawn] { background: linear-gradient(rgba(10,4,2,.62), rgba(10,4,2,.38) 45%, rgba(10,4,2,.6)), #14201a; }
+body.phone[data-theme=yawn]::before { content: ''; position: fixed; inset: -6%; z-index: -1; background: url(img/room-tall.jpg) center bottom/cover; animation: loom 4.5s ease-in-out infinite alternate; } @keyframes loom { from { transform: none } to { transform: scale(1.09) rotate(.8deg) } }
+body.phone[data-theme=yawn] :is(#app > h1, #app > h2, #app > p, .grow > h1, .bar b, .tvlink) { color: #ffe2a0; text-shadow: 0 2px 0 #7a3312, 0 4px 0 #2f1007, 0 6px 10px rgba(0,0,0,.8); } body.phone[data-theme=yawn] .tvlink { text-shadow: 0 2px 4px #000; }
+body.phone[data-theme=yawn] .late b { color: #ff8a62; }
+body.phone[data-theme=yawn] :is(.box, .btn, .top span, .reacts button, .ballot button, #toast) { --lift: inset 0 2px 1px rgba(255,246,214,.8), inset 0 -5px 8px rgba(74,24,8,.3), 0 5px 0 #4a1c0e, 0 11px 14px rgba(0,0,0,.5); border-color: transparent; background-clip: border-box; background-origin: border-box; box-shadow: var(--lift); }
+body.phone[data-theme=yawn] :is(.box, .btn:not(.go), .top span, .reacts button, .ballot button) { background-color: #f2dfb4; } body.phone[data-theme=yawn] .top .mine { background-color: var(--mine); }
+body.phone[data-theme=yawn] :is(.btn, .ballot button)[aria-pressed=true] { background-color: var(--b); } body.phone[data-theme=yawn] .btn.go { background-color: var(--go); }
+body.phone[data-theme=yawn] :is(.game, .btn.go) { --lift: inset 0 2px 1px rgba(255,246,214,.8), inset 0 -6px 9px rgba(60,14,0,.35), 0 6px 0 #4a1c0e, 0 13px 15px rgba(0,0,0,.5); }
+body.phone[data-theme=yawn] .btn:active:not(:disabled) { box-shadow: inset 0 4px 8px rgba(60,14,0,.5); }
+body.phone[data-theme=yawn] :is(input, textarea) { background: #fbf0d2; box-shadow: inset 0 4px 7px rgba(74,24,8,.35); }
+body.phone[data-theme=yawn] :is(.sketch, .bench, .monster) { border: 7px solid #7b3f1c; border-radius: 14px; box-shadow: 0 0 0 2px #2c1007, inset 0 0 0 2px #2c1007, 0 12px 18px rgba(0,0,0,.6); } body.phone[data-theme=yawn] .sliver { background: #f3e6c8; border-color: #b78b56; }
+body.phone[data-theme=yawn] .paints button { box-shadow: inset 0 3px 3px rgba(255,255,255,.45), inset 0 -4px 5px rgba(0,0,0,.3), 0 3px 5px rgba(0,0,0,.5); } body.phone[data-theme=yawn] .paints button[aria-pressed=true] { box-shadow: 0 0 0 3px #ffe2a0, 0 0 0 5px var(--ink); }
+body.phone[data-theme=yawn] .view { background: #2c1007; border-color: #7b3f1c; } body.phone[data-theme=yawn] .sq { background: #e6cf9c; } body.phone[data-theme=yawn] .sq.t { background: var(--col,#fff); box-shadow: inset 0 -2px 2px rgba(60,16,0,.35); } body.phone[data-theme=yawn] .sq.pend { background: #fffaf0; } body.phone[data-theme=yawn] .sq.mine { box-shadow: inset 0 0 0 2px var(--ink); } body.phone[data-theme=yawn] .sq.cur { background: #cfe3d6; }
+body.phone[data-theme=yawn] .rack button { box-shadow: inset 0 3px 1px rgba(255,248,220,.7), inset 0 -5px 5px rgba(60,16,0,.35), 0 4px 0 #2c1007; } body.phone[data-theme=yawn] .verdict { background: rgba(246,230,192,.92); }
+body.phone[data-theme=yawn] .ice { background: rgba(169,214,204,.93); } body.phone[data-theme=yawn] .acts .btn.go { font-size: 19px; }

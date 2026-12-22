@@ -14,7 +14,7 @@ Party games for the TV, with phones as controllers.
 
 Keep the TV tab open. The game runs inside it, so refreshing ends the current game (phones will rejoin on their own).
 
-Move the mouse on the TV for themes, mute, skip and full screen. Click a player in the lobby to remove them.
+Move the mouse on the TV for themes, mute, skip and full screen. Click a player in the lobby to remove them. To start in The Big Yawn, open <https://nrhodes1.github.io/games/tv.html?theme=yawn>. If the laptop can't keep up with the 3D, it switches to a still picture.
 
 Phones connect directly to the TV tab. PeerJS, a free public service, sets up the connection and relays it if needed.
 
@@ -44,5 +44,6 @@ To add fake players for testing: `npm run bots -- ABCD 6` (use the code on the T
 - Timers: `SPEEDS` in `docs/engine/telephone.js` and `docs/engine/franken.js`
 - Power squares and letter values: `docs/engine/letters.js`
 - Backgrounds: `docs/scenes.js`
+- The Big Yawn theme: `docs/yawn.js` (the 3D room), `docs/theme-yawn.css` (everything else)
 
 Tests: `npm test`

@@ -1,4 +1,4 @@
-export const PROMPTS = `Santa stuck in a chimney
+const PROMPTS = `Santa stuck in a chimney
 Grandma arm wrestling
 Turkey running away
 Snowman at the beach
@@ -48,3 +48,31 @@ Fish walking a dog
 Wizard doing laundry
 Chicken on a motorcycle
 Elves on strike`.split('\n');
+
+const ODD = `A nose on holiday
+Lamp that is afraid of the dark
+Sofa eating the remote
+Moon with a toothache
+Grandad's moustache running away
+Cactus getting a hug
+Very tall sandwich
+Fish answering the phone
+Two feet having an argument
+Toaster falling in love
+Snail in a hurry
+Potato on a throne
+Goose running a bank
+Sleepwalking wardrobe
+Octopus playing the drums
+Worm in a cowboy hat
+Haunted spaghetti
+Dentist for sharks
+Egg on a skateboard
+Pigeon with big muscles
+Opera singer in a bathtub
+Burglar stealing a bath
+Horse at a job interview
+Clock running late`.split('\n');
+const XMAS = /santa|claus|christmas|snow|elf|elves|present|gingerbread|reindeer|turkey|tree|mashed|lights|yeti/i;
+const PLAIN = [...PROMPTS.filter((p) => !XMAS.test(p)), ...ODD];
+export const promptsFor = (xmas) => (xmas ? PROMPTS : PLAIN);

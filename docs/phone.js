@@ -1,4 +1,4 @@
-import { connect, critter, slim, h, $, COLORS, GAMES, ICON, tile, store, drawPad, paint, paintMonster, PART_H } from './shared.js';
+import { connect, critter, slim, h, $, COLORS, setColors, GAMES, ICON, tile, store, drawPad, paint, paintMonster, PART_H } from './shared.js';
 import { POWERS } from './engine/letters.js';
 import { phoneSocket, hasServer } from './transport.js';
 
@@ -32,7 +32,7 @@ const net = connect({
     if (m.t === 'played') ui.onPlayed?.(m);
     if (m.t === 'fx' && m.kind === 'robbed') { toast(`${who(m.by).name} stole ${m.count} tile${m.count > 1 ? 's' : ''}!`); buzz([40, 40, 40]); }
     if (m.t === 'fx' && m.kind === 'picked') { toast(`${who(m.by).name} picked your pocket! -${m.points}`); buzz([40, 40, 40]); }
-    if (m.t === 'fx' && m.kind === 'plow') toast('Snowplow! You keep your points');
+    if (m.t === 'fx' && m.kind === 'plow') toast(S.settings.theme === 'yawn' ? 'The mouth ate some rows! You keep your points' : 'Snowplow! You keep your points');
   },
 });
 const buzz = (p) => navigator.vibrate?.(p);
@@ -111,7 +111,7 @@ ${isVip() ? `<h2>Pick a game</h2>${Object.entries(GAMES).map(([k, g]) => `<butto
   },
   write() {
     const g = S.game, guess = g.type === 'guess';
-    app.innerHTML = `${bar}${guess ? '<h1>What is this?!</h1><canvas class="sketch" width="800" height="800"></canvas>' : '<h1>Write something silly to draw</h1>'}<textarea rows="${guess ? 2 : 3}" maxlength="90" enterkeyhint="done" aria-label="${guess ? 'Your guess' : 'Your prompt'}" placeholder="${guess ? 'Your guess' : 'Santa on a skateboard'}"></textarea>${guess ? '' : '<button class="btn" id="dice" style="width:100%">Give me an idea</button>'}<button class="btn go" id="send">Send</button>`;
+    app.innerHTML = `${bar}${guess ? '<h1>What is this?!</h1><canvas class="sketch" width="800" height="800"></canvas>' : '<h1>Write something silly to draw</h1>'}<textarea rows="${guess ? 2 : 3}" maxlength="90" enterkeyhint="done" aria-label="${guess ? 'Your guess' : 'Your prompt'}" placeholder="${guess ? 'Your guess' : S.settings.theme === 'yawn' ? 'Goose running a bank' : 'Santa on a skateboard'}"></textarea>${guess ? '' : '<button class="btn" id="dice" style="width:100%">Give me an idea</button>'}<button class="btn go" id="send">Send</button>`;
     app.classList.toggle('guess', guess);
     if (guess) paint($('canvas'), g.prev?.strokes);
     ui.text = $('textarea'); ui.text.value = g.draft || '';
@@ -339,7 +339,7 @@ for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev
 /* ---------- routing ---------- */
 function render() {
   if (!me) return;
-  document.body.dataset.theme = S.settings.theme;
+  if (document.body.dataset.theme !== S.settings.theme) { document.body.dataset.theme = S.settings.theme; setColors(S.settings.theme); key = ''; }
   const g = S.game; let name = S.phase, k = '';
   if (S.phase === 'game') {
     if (g.stage === 'done') name = 'done';
@@ -366,4 +366,5 @@ $('#leave').onclick = () => { store.set('seat', {}); location.reload(); };
 // Keeps the phone awake while playing (browsers only allow this on https).
 const stayAwake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); };
 document.addEventListener('visibilitychange', stayAwake); document.addEventListener('pointerdown', stayAwake, { once: true });
+if (new URLSearchParams(location.search).get('theme') === 'yawn') { document.body.dataset.theme = 'yawn'; setColors('yawn'); }
 if (!seat.token) showJoin(); else app.innerHTML = '<div class="grow"><h1>Connecting...</h1></div>';

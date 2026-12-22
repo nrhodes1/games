@@ -30,7 +30,7 @@ export class Telephone extends Rounds {
 
   makePage(pid, draft) {
     if (this.type === 'draw') return { type: 'draw', author: pid, likes: 0, strokes: draft || [] };
-    return { type: 'text', author: pid, likes: 0, text: draft || (this.step === 0 ? this.room.randomPrompt() : pick(NO_TEXT)) };
+    return { type: 'text', author: pid, likes: 0, text: draft || (this.step === 0 ? this.room.randomPrompt() : pick(NO_TEXT).replace('a mince pie', this.room.xmas ? 'a mince pie' : 'a sandwich')) };
   }
 
   message(player, m) {
