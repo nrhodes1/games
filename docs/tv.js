@@ -1,12 +1,12 @@
 import { connect, critter, h, $, COLORS, setColors, ICON, GAMES, tile, paint, replay, paintMonster, replayMonster } from './shared.js';
-import { setScene, yawn, THEMES } from './scenes.js';
+import { setScene, dream, THEMES } from './scenes.js';
 import * as snd from './sound.js';
 import { POWERS } from './engine/letters.js';
 import { tvSocket } from './transport.js';
 import { toString as qrSvg } from './vendor/qrcode.js';
 
 const screen = $('#screen'), floatEl = $('#float');
-let askTheme = new URLSearchParams(location.search).get('theme'); // tv.html?theme=yawn starts in that theme. Cleared before sending, as the reply can arrive inside send()
+let askTheme = new URLSearchParams(location.search).get('theme'); // tv.html?theme=dream starts in that theme. Cleared before sending, as the reply can arrive inside send()
 let S = null, join = null, key = '', endAt = 0, startAt = 0, gallery = null, trouble = '', muted = false, lastTick = 0, spoken = '';
 const mem = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 
@@ -19,15 +19,15 @@ const net = connect({
       join = m; makeQr();
     }
     if (m.t === 'trouble') { trouble = m.text; if (S) render(); }
-    if (m.t === 'state') { S = m; render(); if (askTheme) { const theme = askTheme; askTheme = null; net.send({ t: 'settings', theme }); } }
+    if (m.t === 'state') { S = m; render(); if (askTheme) { const theme = askTheme === 'yawn' ? 'dream' : askTheme; askTheme = null; net.send({ t: 'settings', theme }); } }
     if (m.t === 'gallery') { gallery = m; key = ''; render(); }
     if (m.t === 'fx') effect(m);
   },
 });
 // The link carries the theme so phones look right before they've joined.
 function makeQr() {
-  const m = join, url = m.url + (odd() ? `${m.url.includes('?') ? '&' : '?'}theme=yawn` : '');
-  qrSvg(url, { type: 'svg', margin: 1, color: { dark: odd() ? '#1c0a06' : '#2b1650', light: '#ffffff' } }).then((svg) => { m.qr = svg; if (S) { key = ''; render(); } });
+  const m = join, url = m.url + (dreamy() ? `${m.url.includes('?') ? '&' : '?'}theme=dream` : '');
+  qrSvg(url, { type: 'svg', margin: 1, color: { dark: dreamy() ? '#1a1033' : '#2b1650', light: '#ffffff' } }).then((svg) => { m.qr = svg; if (S) { key = ''; render(); } });
 }
 const who = (id) => S.players.find((p) => p.id === id) || { name: 'Someone', color: 0, avatar: {} };
 const face = (id, cls) => { const p = who(id); return critter(p.avatar, p.color, cls); };
@@ -35,37 +35,13 @@ const col = (id) => COLORS[who(id).color];
 const TICK = '<i class="tick"><svg viewBox="0 0 40 40"><path d="M10 21l7 8 13-17" fill="none" stroke="#2b1650" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
 const CROWN = '<svg class="crown" viewBox="0 0 60 40"><path d="M6 36L3 9l15 11L30 3l12 17L57 9l-3 27z" fill="#ffd02e" stroke="#2b1650" stroke-width="4" stroke-linejoin="round"/></svg>';
 
-const odd = () => S?.settings.theme === 'yawn';
-
-/* In The Big Yawn, whatever is on screen gets dragged towards the mouth as it breathes in. */
-let drawn = [], drawnFor = '', lastB = 0, breaths = 0;
-function onBreath(b, t) {
-  const calm = !S || ['lobby', 'intro'].includes(S.phase) || S.game?.stage === 'done';
-  const mark = `${key}|${S?.players.length}`;
-  if (drawnFor !== mark) {
-    drawnFor = mark;
-    drawn = [...screen.querySelectorAll('.logo span, .joinbox, .card, .hintbar, .pal, .step, .award, .place, .hero, .play h1, .clock:not(.small)')].map((el) => {
-      const r = el.getBoundingClientRect(), s = innerWidth / 1920;
-      const dx = innerWidth / 2 - (r.left + r.width / 2), dy = innerHeight * 0.8 - (r.top + r.height / 2), far = Math.hypot(dx, dy) / s;
-      return { el, dx: dx / s, dy: dy / s, k: (el.matches('.joinbox, .step') ? 0.045 : 0.11) * Math.exp(-far / 1400), lag: far / 5200 };
-    });
-  }
-  for (const q of drawn) {
-    const k = b * q.k;
-    q.el.style.translate = `${(q.dx * k).toFixed(1)}px ${(q.dy * k).toFixed(1)}px`;
-    q.el.style.rotate = `${(Math.sign(q.dx) * k * 60).toFixed(2)}deg`;
-    q.el.style.scale = `${(1 - Math.abs(k) * 0.5).toFixed(3)} ${(1 + k * 0.9).toFixed(3)}`;
-  }
-  if (calm && lastB < 0.04 && b >= 0.04 && b - lastB < 0.1) snd.sfx('inhale');
-  if (calm && lastB > 0 && b <= 0 && ++breaths % 2) snd.sfx('raspberry');
-  lastB = b;
-}
+const dreamy = () => S?.settings.theme === 'dream';
 
 function fit() {
   const s = Math.min(innerWidth / 1920, innerHeight / 1080);
   $('#stage').style.transform = `scale(${s}) translate(-50%,-50%)`;
 }
-addEventListener('resize', () => { fit(); drawnFor = ''; }); fit();
+addEventListener('resize', fit); fit();
 
 /* Adds and removes characters without restarting everyone else's animation. */
 function crowd(el, ids, extra = () => '') {
@@ -93,7 +69,7 @@ function crowd(el, ids, extra = () => '') {
 const SCREENS = {
   lobby: {
     build() {
-      screen.innerHTML = `<div class="logo">${[...(odd() ? 'MAYHEM' : 'MERRY MAYHEM')].map((c, i) => (c === ' ' ? '<i class="gap"></i>' : `<span class="big display" style="animation-delay:${i * 0.09}s">${c}</span>`)).join('')}</div>
+      screen.innerHTML = `<div class="logo">${[...(dreamy() ? 'MAYHEM' : 'MERRY MAYHEM')].map((c, i) => (c === ' ' ? '<i class="gap"></i>' : `<span class="big display" style="animation-delay:${i * 0.09}s">${c}</span>`)).join('')}</div>
 <div class="joinbox panel"><div class="qr">${join?.qr || ''}</div><div><h2>Scan to join!</h2><p>or go to<br><b>${h(join?.base || '')}</b></p><div class="code display">${h(S.code)}</div></div></div>
 <div class="cards">${Object.entries(GAMES).map(([k, g]) => `<button class="card" data-pick="${k}">${ICON[k]}<h3>${g.title}</h3><p>${g.blurb}</p></button>`).join('')}</div>
 <div class="hintbar panel"></div><div class="crowd"></div>`;
@@ -189,7 +165,7 @@ const SCREENS = {
       paintMonster(cv, g.parts);
       lab.classList.add('alive');
       $('.plate').innerHTML = `<small>It's alive!</small><h1 class="big">${h(g.title)}</h1><div class="by">${face(g.driver, 'dance')}<span class="tag">named by ${h(who(g.driver).name)}</span></div>`;
-      temp('flash', '', 900); snd.sfx('thunder'); yawn.kick('flicker');
+      temp('flash', '', 900); snd.sfx('thunder'); dream.kick('flash');
       if (spoken !== `f${mark}`) { spoken = `f${mark}`; setTimeout(() => snd.say(`It's alive! ${g.title}!`), 900); }
     },
   },
@@ -244,14 +220,14 @@ const SCREENS = {
         c.style.setProperty('--col', o >= 0 ? col(g.order[o]) : '#fff');
         if (l !== '.') c.innerHTML = tile(l); else c.innerHTML = pw ? ICON[pw] : '';
       });
-      const b = $('.board'), step = Math.min(98, 700 / g.scores.length);
+      const b = $('.board'), step = dreamy() ? Math.min(66, 520 / g.scores.length) : Math.min(98, 700 / g.scores.length);
       g.scores.forEach((s, i) => {
         let n = b.querySelector(`[data-id="${s.id}"]`);
         if (!n) {
           n = document.createElement('div'); n.className = 'rank'; n.dataset.id = s.id; n.style.background = col(s.id);
           n.innerHTML = `${face(s.id)}<span>${h(who(s.id).name)}</span><b></b>`; b.append(n);
         }
-        n.style.height = `${step - 14}px`;
+        n.style.height = `${step - (dreamy() ? 8 : 14)}px`;
         n.style.transform = `translateY(${i * step}px)`; $('b', n).textContent = s.score;
       });
       $('.feed').innerHTML = g.log.slice(0, 3).map((l) => `<div>${h(who(l.who).name)}: ${h(l.word)} +${l.gain}${l.stole ? ` (stole ${l.stole})` : ''}</div>`).join('') || '<div>Tap a square on your phone,</div><div>then tap letters to spell a word</div>';
@@ -286,7 +262,7 @@ function currentScreen() {
   return { play: 'play', reveal: 'reveal', done: 'teledone' }[g.stage];
 }
 function render() {
-  if (document.body.dataset.theme !== S.settings.theme) { setColors(S.settings.theme); drawn = []; drawnFor = ''; setScene($('#scene'), S.settings.theme, onBreath); if (join) makeQr(); }
+  if (document.body.dataset.theme !== S.settings.theme) { setColors(S.settings.theme); setScene($('#scene'), S.settings.theme); if (join) makeQr(); }
   const g = S.game, name = currentScreen();
   endAt = g?.remaining ? Date.now() + g.remaining : 0;
   startAt = g?.startsIn ? Date.now() + g.startsIn : 0;
@@ -298,8 +274,9 @@ function render() {
     tools();
   }
   SCREENS[name].update();
-  yawn.mood({ hurry: endAt ? undefined : false, playing: S.phase === 'game' && g.stage !== 'done' });
-  if (odd()) snd.music({ lobby: 'wonk', intro: 'creep', play: g?.name === 'franken' ? 'king' : 'creep', fvote: 'king', fdone: 'wonk', brawl: 'creep', brawldone: 'wonk', teledone: 'wonk' }[name] || null);
+  dream.mood({ hurry: endAt ? undefined : false, playing: S.phase === 'game' && g.stage !== 'done', board: name === 'brawl' });
+  dream.go(S.phase === 'lobby' ? 'lobby' : S.phase === 'intro' ? S.pick : g.name, S.players);
+  if (dreamy()) snd.music({ lobby: 'doze', intro: 'skip', play: 'skip', fvote: 'doze', fdone: 'skip', brawl: 'skip', brawldone: 'doze', teledone: 'doze' }[name] || null);
   else snd.music({ lobby: 'jingle', intro: 'halls', play: S.game?.name === 'franken' ? 'king' : 'halls', fvote: 'king', fdone: 'jingle', brawl: 'halls', brawldone: 'jingle', teledone: 'jingle' }[name] || null);
 }
 
@@ -324,7 +301,7 @@ setInterval(() => {
     if (changed && left === 60) shout('One minute!');
   }
   if (changed && left <= 10 && left > 0) snd.sfx('tick');
-  if (changed) yawn.mood({ hurry: left <= (t ? 20 : 10), playing: true });
+  if (changed) dream.mood({ hurry: left <= (t ? 20 : 10), playing: true });
 }, 100);
 
 function temp(cls, html, ms, style = '') {
@@ -335,16 +312,16 @@ function temp(cls, html, ms, style = '') {
 }
 function shout(text) { temp('shout big', h(text), 1900); }
 function confetti(n) {
-  yawn.kick('gulp');
+  dream.kick('hop');
   for (let i = 0; i < n; i++) temp('conf', '', 6000, `left:${Math.random() * 100}%;background:${COLORS[i % 9]};--dx:${(Math.random() - 0.5) * 500}px;animation-duration:${2.2 + Math.random() * 3}s;animation-delay:${Math.random() * 0.6}s`);
 }
 const PLOW = `<svg viewBox="0 0 260 170"><g stroke="#2b1650" stroke-width="6" stroke-linejoin="round"><path d="M92 20h70v60H92z" fill="#a5e6ff"/><path d="M20 66h160v62H20z" fill="#ffb01f"/><path d="M198 40q44 50 40 96h-56q26-40 16-96z" fill="#ff3b4e"/><circle cx="58" cy="132" r="28" fill="#4a3478"/><circle cx="144" cy="132" r="28" fill="#4a3478"/><circle cx="58" cy="132" r="10" fill="#fff"/><circle cx="144" cy="132" r="10" fill="#fff"/><rect x="112" y="4" width="26" height="16" rx="6" fill="#ff3b4e"/></g></svg>`;
 
-const GOBBLE = `<svg viewBox="0 0 300 230"><g stroke="#1c0a06" stroke-width="6" stroke-linejoin="round"><ellipse cx="150" cy="116" rx="112" ry="76" fill="#3a0808"/><g class="jaw low"><path d="M66 130h168l-6 28H72z" fill="#f0dfb0"/><path d="M96 130v28M124 130v28M152 130v28M180 130v28M206 130v28"/><path d="M14 118q22 26 60 26h152q38 0 60-26-16 96-136 98Q32 214 14 118z" fill="#b32a1c"/><path d="M60 178q80 34 150 6" fill="none" stroke="#f08a6c" stroke-width="10" stroke-linecap="round"/></g><g class="jaw"><path d="M66 104h168l-8-32H74z" fill="#f0dfb0"/><path d="M96 104V72M124 104V72M152 104V72M180 104V72M206 104V72"/><path d="M14 116Q36 30 118 26q22 0 32 16 10-16 32-16 82 4 104 90-24-26-60-26H74q-36 0-60 26z" fill="#b32a1c"/><path d="M148 26Q96-4 60 22 34 36 14 14q2 44 56 42 50-2 78-30zM152 26q52-30 88-4 26 14 46-8-2 44-56 42-50-2-78-30z" fill="#2a140b"/></g></g></svg>`;
+const GOBBLE = `<svg viewBox="0 0 560 300"><g stroke="#1a1033" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="M96 128Q60 40 8 44q4 44 46 66-40 14-46 58 60 4 92-34z" fill="#0f6fae"/><ellipse cx="400" cy="160" rx="110" ry="60" fill="#5a1246" stroke="none"/><g class="jaw"><path d="M86 140q80 24 200 12 130-6 236-2-14 104-164 116Q170 270 86 140z" fill="#ffe3c2"/><path d="M250 236q120 10 210-28M280 210q100 6 196-22" fill="none" stroke="#ff9d8a"/></g><path d="M80 132Q170 24 340 28q170 6 188 126-90 14-190 2-120-14-258-24z" fill="#0f6fae"/><path d="M200 74q60-28 130-24" fill="none" stroke="#8fe6ea" stroke-width="12"/><circle cx="436" cy="98" r="24" fill="#fff0d2"/><circle cx="444" cy="100" r="11" fill="#1a1033"/><path d="M250 140q-10 70-76 84 6-50 24-90z" fill="#0f6fae"/></g></svg>`;
 
 function effect(m) {
-  if (m.kind === 'joined') { snd.sfx(odd() ? 'gulp' : 'boing'); yawn.kick('gulp'); }
-  if (m.kind === 'react') yawn.kick('look');
+  if (m.kind === 'joined') { snd.sfx('boing'); dream.kick('hop'); }
+  if (m.kind === 'react') dream.kick('look');
   if (m.kind === 'poke') {
     const c = screen.querySelector(`[data-id="${m.who}"] .critter`);
     if (c) { c.classList.remove('jump'); c.getBoundingClientRect(); c.classList.add('jump'); setTimeout(() => c.classList.remove('jump'), 700); snd.sfx('boing'); }
@@ -362,7 +339,7 @@ function effect(m) {
     const mid = m.placed[Math.floor(m.placed.length / 2)];
     temp('plus', `${h(m.word)} +${m.gain}${m.powers.length ? `<small>${m.powers.map((p) => `${POWERS[p.kind].name}!`).join(' ')}</small>` : ''}`, m.powers.length ? 2600 : 1700, `animation-duration:${m.powers.length ? 2.6 : 1.7}s;left:${Math.max(240, 30 + ((mid % n) + 0.5) * cell)}px;top:${Math.max(210, 20 + Math.floor(mid / n) * cell)}px;color:${col(m.who)}`);
     const kinds = m.powers.map((p) => p.kind);
-    if (kinds.includes('bomb')) { snd.sfx('boom'); yawn.kick('flicker'); arena.classList.add('shake'); setTimeout(() => arena.classList.remove('shake'), 800); }
+    if (kinds.includes('bomb')) { snd.sfx('boom'); dream.kick('flash'); arena.classList.add('shake'); setTimeout(() => arena.classList.remove('shake'), 800); }
     else if (kinds.includes('double') || kinds.includes('shield')) snd.sfx('go');
     else snd.sfx(m.picked || Object.keys(m.victims).length ? 'steal' : 'ding');
     if (m.frozen) {
@@ -371,8 +348,8 @@ function effect(m) {
       r?.classList.add('iced'); setTimeout(() => r?.classList.remove('iced'), 7000);
     }
   }
-  if (m.kind === 'plow' && odd()) {
-    snd.sfx('gulp'); setTimeout(() => snd.sfx('raspberry'), 1500); shout('Big gulp!'); yawn.kick('gulp');
+  if (m.kind === 'plow' && dreamy()) {
+    snd.sfx('gulp'); setTimeout(() => snd.sfx('raspberry'), 1500); shout('Big gulp!'); dream.kick('hop');
     temp('gobble', GOBBLE, 2600, `top:${20 + (m.top + m.rows / 2) * cell - 170}px`);
   } else if (m.kind === 'plow') {
     snd.sfx('plow'); shout('Snowplow!');

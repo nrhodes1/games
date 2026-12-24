@@ -5,7 +5,7 @@ import { promptsFor } from './prompts.js';
 import { cleanStrokes, cleanText, randomId } from './util.js';
 
 const GAMES = { telephone: Telephone, franken: Franken, brawl: Brawl };
-const THEMES = ['toytown', 'disco', 'candy', 'yawn'];
+const THEMES = ['toytown', 'disco', 'candy', 'dream'];
 const COLORS = 10;
 export const MAX_PLAYERS = 10;
 const key = () => randomId(12);
@@ -27,7 +27,7 @@ export class Room {
   activePlayers() { return this.players.filter((p) => p.ws); }
   vip() { return this.players.find((p) => p.ws) || null; }
   isVip(p) { return this.vip() === p; }
-  get xmas() { return this.settings.theme !== 'yawn'; }
+  get xmas() { return this.settings.theme !== 'dream'; }
   randomPrompt() { const p = promptsFor(this.xmas); return p[Math.floor(Math.random() * p.length)]; }
 
   cleanAvatar(a) { return { face: cleanStrokes(a?.face, 6000) }; }

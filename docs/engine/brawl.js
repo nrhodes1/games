@@ -11,7 +11,7 @@ const BAG = Object.entries(WEIGHTS).flatMap(([l, n]) => Array(n).fill(l)); // no
 const isVowel = (l) => 'AEIOU'.includes(l);
 const RACK = 7;
 const SEEDS = ['JOLLY', 'MERRY', 'SANTA', 'TINSEL', 'CAROL', 'SNOW', 'GIFT', 'ELVES', 'COOKIE', 'SLEIGH', 'TURKEY', 'STAR'];
-const ODD_SEEDS = ['MOUTH', 'YAWN', 'LAMP', 'SOFA', 'CACTUS', 'CLOCK', 'MOON', 'TOOTH', 'NOSE', 'CARPET', 'WOBBLE', 'BURP'];
+const ODD_SEEDS = ['WHALE', 'SNORE', 'DREAM', 'PILLOW', 'CACTUS', 'CLOCK', 'MOON', 'TOOTH', 'NOSE', 'TEAPOT', 'WOBBLE', 'BURP'];
 const COUNTDOWN = 4000;
 const FREEZE = 7000;
 const SWAP_COOLDOWN = 6000;

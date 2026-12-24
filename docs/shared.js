@@ -1,8 +1,8 @@
 // Bits used by both the TV and the phones.
 const BRIGHT = ['#ff6f61', '#4fb3ff', '#ffd02e', '#5bd66b', '#b893ff', '#ff9d2e', '#ff8fcf', '#2fd6c8', '#d3a06f', '#b9c4d6'];
-const DEEP = ['#d4503c', '#5f8fd0', '#e3a536', '#86a83f', '#a873b0', '#e0762c', '#e08a96', '#3fa39a', '#ab7547', '#c9bf9c'];
+const DEEP = ['#ff6a55', '#5b8cff', '#ffc83d', '#58cf7c', '#b07be8', '#ff9438', '#ff8fb8', '#2fc4c0', '#d19a63', '#c3cbe0'];
 export const COLORS = [...BRIGHT]; // player colours; the theme decides which set
-export const setColors = (theme) => COLORS.splice(0, COLORS.length, ...(theme === 'yawn' ? DEEP : BRIGHT));
+export const setColors = (theme) => COLORS.splice(0, COLORS.length, ...(theme === 'dream' ? DEEP : BRIGHT));
 import { VALUES } from './engine/letters.js';
 export const tile = (l) => `${l}<small>${VALUES[l]}</small>`;
 export const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
