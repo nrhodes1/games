@@ -16,7 +16,7 @@ function party(n) {
 }
 
 for (const n of [3, 4, 5, 6, 7, 8, 10]) {
-  test(`telephone with ${n}: alternates, nobody repeats in a book, ends on a guess`, () => {
+  test(`telephone with ${n}: everyone draws once in every book, ends on a guess`, () => {
     const room = party(n);
     room.pickGame('telephone'); room.start();
     const g = room.game;
@@ -31,11 +31,14 @@ for (const n of [3, 4, 5, 6, 7, 8, 10]) {
     assert.equal(g.stage, 'reveal');
     for (const b of g.books) {
       assert.equal(b.pages[0].author, b.owner);
-      assert.equal(new Set(b.pages.map((p) => p.author)).size, b.pages.length);
+      const draws = b.pages.filter((p) => p.type === 'draw').map((p) => p.author), guesses = b.pages.filter((p) => p.type === 'text').slice(1).map((p) => p.author);
+      assert.equal(draws.length, n); assert.equal(new Set(draws).size, n); assert.equal(draws.at(-1), b.owner);
+      assert.equal(guesses.length, n); assert.ok(!guesses.includes(b.owner));
+      if (n > 3) b.pages.forEach((p, i) => i && assert.notEqual(p.author, b.pages[i - 1].author));
       assert.equal(b.pages.at(-1).type, 'text');
     }
     let guard = 0;
-    while (g.stage === 'reveal' && guard++ < 200) g.message(null, { t: 'next', at: `${g.bookIdx}:${g.pageIdx}` });
+    while (g.stage === 'reveal' && guard++ < 300) g.message(null, { t: 'next', at: `${g.bookIdx}:${g.pageIdx}` });
     assert.equal(g.stage, 'done');
     room.destroy();
   });
@@ -48,7 +51,7 @@ test('telephone survives people who never submit, and ignores late submits', () 
   g.message(room.players[0], { t: 'submit', step: 0, value: 'late' });
   assert.equal(g.done.size, 0);
   while (g.stage === 'play') g.skip();
-  assert.ok(g.books.every((b) => b.pages.length === 7 && b.pages[0].text));
+  assert.ok(g.books.every((b) => b.pages.length === 15 && b.pages[0].text));
   room.destroy();
 });
 

@@ -14,12 +14,14 @@ export class Rounds {
     this.deadline = null;
   }
 
+  offset() { return this.step; } // how many seats the books have moved
+
   // Which book is the player in this seat holding right now?
   bookFor(pid) {
     const seat = this.order.indexOf(pid);
     if (seat < 0) return null;
     const n = this.order.length;
-    return this.books[(((seat - this.step) % n) + n) % n];
+    return this.books[(((seat - this.offset()) % n) + n) % n];
   }
 
   startClock(seconds, done) {

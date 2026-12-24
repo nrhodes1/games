@@ -98,7 +98,7 @@ const SCREENS = {
     build() {
       const g = S.game;
       const t = { write: 'Write something silly!', draw: 'Draw it!', guess: 'What is THAT?!', name: 'Name that monster!', part: `Draw ${['a head', 'a body', 'some legs'][g.step]}` }[g.type];
-      screen.innerHTML = `<div class="center"><h1 class="big">${t}</h1><div class="clock"><span></span></div><div class="hintbar panel" style="position:static;transform:none">Round ${g.step + 1} of ${g.steps}</div></div><div class="crowd"></div>`;
+      screen.innerHTML = `<div class="center"><h1 class="big">${t}</h1><div class="clock"><span></span></div><div class="hintbar panel" style="position:static;transform:none">Round ${g.name === 'telephone' ? `${Math.max(1, Math.ceil(g.step / 2))} of ${(g.steps - 1) / 2}` : `${g.step + 1} of ${g.steps}`}</div></div><div class="crowd"></div>`;
       snd.sfx('go');
     },
     update() { crowd($('.crowd'), S.game.order, (id) => (S.game.done.includes(id) ? 'done' : '')); },
@@ -141,7 +141,7 @@ const SCREENS = {
     },
     recap(el, g) {
       const first = g.pages[0], last = g.pages.at(-1);
-      el.innerHTML = `<div class="recap"><h1 class="big">And that's how...</h1><div class="versus"><div class="panel"><small>Started as</small>${h(first.text)}</div><svg class="arrow" viewBox="0 0 110 80"><path d="M6 28h56V6l42 34-42 34V52H6z" fill="#ffd02e" stroke="#2b1650" stroke-width="6" stroke-linejoin="round"/></svg><div class="panel"><small>Ended as</small>${h(last.text)}</div></div><div class="strip">${g.pages.map((p, i) => `<div class="mini" style="animation-delay:${i * 0.12}s"><div class="paper ${p.type === 'draw' ? 'art' : ''}">${p.type === 'draw' ? `<canvas width="456" height="456" data-i="${i}"></canvas>` : h(p.text)}</div>${h(who(p.author).name)}</div>`).join('')}</div></div>`;
+      el.innerHTML = `<div class="recap"><h1 class="big">And that's how...</h1><div class="versus"><div class="panel"><small>Started as</small>${h(first.text)}</div><svg class="arrow" viewBox="0 0 110 80"><path d="M6 28h56V6l42 34-42 34V52H6z" fill="#ffd02e" stroke="#2b1650" stroke-width="6" stroke-linejoin="round"/></svg><div class="panel"><small>Ended as</small>${h(last.text)}</div></div><div class="strip${g.pages.length > 8 ? ' two' : ''}" style="--per:${Math.ceil(g.pages.length / 2)}">${g.pages.map((p, i) => `<div class="mini" style="animation-delay:${i * 0.12}s"><div class="paper ${p.type === 'draw' ? 'art' : ''}">${p.type === 'draw' ? `<canvas width="456" height="456" data-i="${i}"></canvas>` : h(p.text)}</div>${h(who(p.author).name)}</div>`).join('')}</div></div>`;
       el.querySelectorAll('canvas').forEach((c) => paint(c, g.pages[c.dataset.i].strokes));
       confetti(70); snd.sfx('fanfare');
     },
